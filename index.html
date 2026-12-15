@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kitchen Closed</title>
+  <meta name="description" content="Behavioral science system to stop post-dinner kitchen picking and evening TV snacking." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kitchen Closed" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#2f5d50" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --background: #f6f5f1;
+      --content: #eeece5;
+      --card: #ffffff;
+      --border: #dedbd2;
+      --card-border: #e6e3db;
+      --foreground: #1c2420;
+      --muted-foreground: #5c6862;
+      --placeholder: #8a948e;
+      --primary: #2f5d50;
+      --primary-foreground: #ffffff;
+      --link: #2a6354;
+      --success: #2a7a54;
+      --warning: #b97308;
+      --error: #c23b3b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #131715;
+        --content: #1c221f;
+        --card: #212824;
+        --border: #313b36;
+        --card-border: #2a332e;
+        --foreground: #edf1ee;
+        --muted-foreground: #9ba8a1;
+        --placeholder: #6e7b74;
+        --primary: #4c9680;
+        --primary-foreground: #0c1411;
+        --link: #6bb59f;
+        --success: #46a575;
+        --warning: #e09f3e;
+        --error: #e05d5d;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; border: 0 solid var(--border); -webkit-tap-highlight-color: transparent; }
+    html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+    }
+    h1, h2, h3, p, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    button, input, select, textarea { font: inherit; color: inherit; background: transparent; touch-action: manipulation; }
+    /* Prevent iOS Safari zoom on input focus */
+    input[type="text"], input[type="number"], input[type="date"], textarea, select { font-size: 16px !important; }
+    @media (min-width: 640px) {
+      input[type="text"], input[type="number"], input[type="date"], textarea, select { font-size: 13px !important; }
+    }
+    input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+
+    /* Custom surfaces & animations */
+    .surface-card { background-color: var(--card); border: 1px solid var(--border); }
+    .surface-subtle { background-color: var(--content); border: 1px solid var(--card-border); }
+    .tint-primary { background-color: color-mix(in srgb, var(--primary) 13%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); }
+    .tint-success { background-color: color-mix(in srgb, var(--success) 13%, transparent); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); }
+    .tint-warning { background-color: color-mix(in srgb, var(--warning) 13%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
+    .tint-error { background-color: color-mix(in srgb, var(--error) 12%, transparent); border: 1px solid color-mix(in srgb, var(--error) 28%, transparent); }
+    .tab-btn { color: var(--muted-foreground); transition: color 150ms ease, background-color 150ms ease; min-height: 40px; }
+    .tab-btn.active { color: var(--primary-foreground); background-color: var(--primary); }
+    .hold-ring { transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .hold-ring-progress { transition: stroke-dashoffset 40ms linear; }
+    .breath-orb { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease; }
+    .tile-btn { transition: transform 140ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease; user-select: none; }
+    .tile-btn:active { transform: scale(0.95); }
+    @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .animate-pop { animation: popIn 180ms ease-out; }
+    nav.fixed { padding-bottom: env(safe-area-inset-bottom); }
+
+    /* Layout & display */
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .relative { position: relative; }
+    .fixed { position: fixed; }
+    .inset-0 { inset: 0; }
+    .top-3 { top: 0.75rem; }
+    .bottom-0 { bottom: 0; }
+    .left-0 { left: 0; }
+    .right-0 { right: 0; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    .overflow-hidden { overflow: hidden; }
+
+    /* Flex & Grid */
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    /* Spacing */
+    .m-0 { margin: 0; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .p-0 { padding: 0; }
+    .p-1 { padding: 0.25rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-1\.5 { padding-top: 0.375rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-24 { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+    /* Sizing */
+    .w-px { width: 1px; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-4 { width: 1rem; }
+    .w-6 { width: 1.5rem; }
+    .w-8 { width: 2rem; }
+    .w-16 { width: 4rem; }
+    .w-full { width: 100%; }
+    .w-\[calc\(100\%-24px\)\] { width: calc(100% - 24px); }
+    .min-w-0 { min-width: 0; }
+    .min-w-\[140px\] { min-width: 140px; }
+    .max-w-xs { max-width: 20rem; }
+    .max-w-sm { max-width: 24rem; }
+    .max-w-md { max-width: 28rem; }
+    .max-w-xl { max-width: 36rem; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-4 { height: 1rem; }
+    .h-6 { height: 1.5rem; }
+    .h-8 { height: 2rem; }
+    .h-16 { height: 4rem; }
+    .h-36 { height: 9rem; }
+    .h-44 { height: 11rem; }
+    .h-full { height: 100%; }
+    .aspect-square { aspect-ratio: 1 / 1; }
+
+    /* Typography */
+    .text-xs { font-size: 0.8125rem; line-height: 1.2rem; }
+    .text-sm { font-size: 0.9375rem; line-height: 1.35rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.65rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-tight { line-height: 1.25; }
+    .leading-snug { line-height: 1.375; }
+    .leading-relaxed { line-height: 1.625; }
+    .uppercase { text-transform: uppercase; }
+    .underline { text-decoration: underline; }
+    .underline-offset-2 { text-underline-offset: 2px; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+
+    /* Colors & Borders */
+    .bg-\[var\(--border\)\] { background-color: var(--border); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--content\)\] { background-color: var(--content); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--success\)\] { background-color: var(--success); }
+    .bg-\[var\(--warning\)\] { background-color: var(--warning); }
+    .bg-black\/50 { background-color: rgba(0, 0, 0, 0.5); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--link\)\] { color: var(--link); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+    .border { border-width: 1px; }
+    .border-2 { border-width: 2px; }
+    .border-t { border-top-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--card-border\)\] { border-color: var(--card-border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .rounded-sm { border-radius: 0.125rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .shadow-lg { box-shadow: 0 10px 25px -5px rgba(0,0,0,0.18), 0 4px 10px -4px rgba(0,0,0,0.1); }
+
+    /* Effects & Interaction */
+    .opacity-60 { opacity: 0.6; }
+    .opacity-75 { opacity: 0.75; }
+    .opacity-90 { opacity: 0.9; }
+    .cursor-pointer { cursor: pointer; }
+    .transition { transition: all 150ms ease; }
+    .transition-all { transition: all 150ms ease; }
+    .transition-transform { transition: transform 150ms ease; }
+    .duration-300 { transition-duration: 300ms; }
+    .hover\:opacity-85:hover { opacity: 0.85; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:underline:hover { text-decoration: underline; }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .active\:scale-\[0\.99\]:active { transform: scale(0.99); }
+
+    /* Responsive sm: (>= 640px) */
+    @media (min-width: 640px) {
+      .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+      .sm\:items-center { align-items: center; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body class="m-0 p-0 antialiased">
+  <div id="app" class="max-w-xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-4">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)] truncate">Kitchen Closed</h1>
+          <span id="phaseBadge" class="text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap">Dinner Open</span>
+        </div>
+        <p id="rankSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Lvl 1 · Table Pusher · 0 XP</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="text-right">
+          <div class="text-xs text-[var(--muted-foreground)] leading-tight">Streak</div>
+          <div id="headerStreak" class="text-sm font-semibold tabular-nums text-[var(--foreground)]">0 nights</div>
+        </div>
+        <div class="h-8 w-px bg-[var(--border)]"></div>
+        <div class="text-right">
+          <div class="text-xs text-[var(--muted-foreground)] leading-tight">Banked</div>
+          <div id="headerLbs" class="text-sm font-semibold tabular-nums text-[var(--success)]">0.00 lb</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Banner -->
+    <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-24px)] px-3.5 py-2.5 rounded-lg surface-card shadow-lg flex items-center justify-between gap-2 text-xs font-medium animate-pop">
+      <span id="toastText" class="text-[var(--foreground)]"></span>
+      <span id="toastBadge" class="shrink-0 font-semibold text-[var(--success)]"></span>
+    </div>
+
+    <!-- ==================== TAB 1: TONIGHT ==================== -->
+    <section id="tab-tonight" class="space-y-4">
+
+      <!-- Episodic Future Thinking (EFT) Anchor Card -->
+      <div class="surface-card rounded-xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Future-Self Anchor (EFT)</span>
+          <button onclick="switchTab('playbook'); setTimeout(()=>document.getElementById('eftEditor').scrollIntoView({behavior:'smooth'}),80)" class="text-xs text-[var(--link)] hover:underline">Edit</button>
+        </div>
+        <p id="eftDisplayText" class="text-sm leading-relaxed text-[var(--foreground)]"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+          <span id="eftMetaLeft">Goal: Lose measurable weight</span>
+          <span id="eftMetaRight" class="font-medium tabular-nums text-[var(--foreground)]">Tonight saves ~350 kcal</span>
+        </div>
+      </div>
+
+      <!-- PHASE 1: DINNER OPEN (Push Back Ritual) -->
+      <div id="phase-open" class="surface-card rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold text-[var(--foreground)]">Ready to push back from the table?</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Lock your palate <em>before</em> touching dirty dishes. Breaking the oral-sensory cue kills cleanup autopilot before it starts.
+          </p>
+        </div>
+
+        <!-- 3-Step Pre-Close Checklist -->
+        <div class="space-y-2">
+          <label class="flex items-start gap-2.5 p-2.5 rounded-lg surface-subtle cursor-pointer">
+            <input type="checkbox" id="chkPalate" class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" onchange="updateCloseReady()" />
+            <div class="text-xs leading-snug">
+              <div class="font-medium text-[var(--foreground)]">1. Seal the palate</div>
+              <div class="text-[var(--muted-foreground)]">Strong mint, xylitol gum, brushed teeth, or bold tea — makes leftovers taste wrong.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 rounded-lg surface-subtle cursor-pointer">
+            <input type="checkbox" id="chkHands" class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" onchange="updateCloseReady()" />
+            <div class="text-xs leading-snug">
+              <div class="font-medium text-[var(--foreground)]">2. Arm your cleanup rule</div>
+              <div class="text-[var(--muted-foreground)]">Leftovers go straight into opaque containers or the bin — never via your mouth.</div>
+            </div>
+          </label>
+          <div class="p-2.5 rounded-lg surface-subtle space-y-1.5">
+            <div class="text-xs font-medium text-[var(--foreground)]">3. Tonight's If-Then Shield (Implementation Intention)</div>
+            <select id="ifThenSelect" class="w-full text-xs rounded-md px-2.5 py-2 bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="scrape">IF I see leftover bites while clearing plates, THEN I scrape them straight into the bin/container.</option>
+              <option value="cup">IF my hand reaches for food on the counter, THEN I pick up my tea/water glass instead.</option>
+              <option value="family">IF family pulls out evening snacks on the couch, THEN I open the Urge Lab for 60 seconds.</option>
+              <option value="tomorrow">IF a craving feels urgent, THEN I park it on the Tomorrow List for lunch.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tactile Hold-to-Close Button -->
+        <div class="pt-1 flex flex-col items-center space-y-2">
+          <button
+            id="holdCloseBtn"
+            type="button"
+            class="relative w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm flex items-center justify-center gap-3 select-none active:scale-[0.99] transition-transform cursor-pointer"
+          >
+            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="3"></circle>
+              <circle id="holdRing" class="hold-ring hold-ring-progress" cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke-linecap="round"></circle>
+            </svg>
+            <span id="holdCloseLabel">Press &amp; Hold 1.5s to Close the Kitchen</span>
+          </button>
+          <button type="button" onclick="triggerCloseKitchen()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline underline-offset-2">
+            Or tap here to close immediately
+          </button>
+        </div>
+      </div>
+
+      <!-- PHASE 2: CLEANUP DANGER ZONE -->
+      <div id="phase-cleanup" class="hidden surface-card rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">Cleanup Shield Active</div>
+            <h2 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Hands on dishes, mouth locked</h2>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs text-[var(--muted-foreground)]">Shield timer</div>
+            <div id="cleanupTimerDisplay" class="text-lg font-mono font-semibold tabular-nums text-[var(--foreground)]">15:00</div>
+          </div>
+        </div>
+
+        <div id="activeIfThenBanner" class="p-3 rounded-lg tint-warning text-xs leading-relaxed text-[var(--foreground)]"></div>
+
+        <!-- Cleanup Interactive Counters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="logResistedPick()" class="p-3 rounded-xl tint-success text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-[var(--foreground)]">Passed on a leftover bite</span>
+              <span class="text-xs font-semibold text-[var(--success)]">+25 XP</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">
+              Tonight: <strong id="cleanupResistsCount" class="text-[var(--foreground)] tabular-nums">0</strong> resisted (~<span id="cleanupKcalCount" class="tabular-nums">0</span> kcal saved)
+            </div>
+          </button>
+
+          <button type="button" onclick="showWasteReframe()" class="p-3 rounded-xl surface-subtle text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-[var(--foreground)]">"Don't waste it" hitting?</span>
+              <span class="text-xs font-medium text-[var(--link)]">Reframe</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1">
+              Get a fast pattern-interrupt for leftover guilt.
+            </div>
+          </button>
+        </div>
+
+        <!-- Inline Waste Reframe Box -->
+        <div id="wasteReframeBox" class="hidden p-3.5 rounded-lg surface-subtle space-y-2 animate-pop">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--foreground)]">The Human Trash Can Reality Check</span>
+            <button type="button" onclick="showWasteReframe()" class="text-xs text-[var(--link)] hover:underline">Another</button>
+          </div>
+          <p id="wasteReframeText" class="text-xs leading-relaxed text-[var(--foreground)]"></p>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="logResistedPick(); document.getElementById('wasteReframeBox').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">
+              Bin it &amp; Bank +25 XP
+            </button>
+            <button type="button" onclick="document.getElementById('wasteReframeBox').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              Dismiss
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" onclick="enterCouchMode()" class="flex-1 py-3 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm cursor-pointer">
+            Cleanup Done → Lock Kitchen for the Night
+          </button>
+          <button type="button" onclick="openSlipModal()" class="py-3 px-3 rounded-xl surface-subtle text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Took a bite?
+          </button>
+        </div>
+      </div>
+
+      <!-- PHASE 3: KITCHEN CLOSED (Couch / Evening Arena) -->
+      <div id="phase-closed" class="hidden surface-card rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Kitchen Closed</div>
+            <h2 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Evening cutoff is locked in</h2>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs text-[var(--muted-foreground)]">Closed for</div>
+            <div id="closedElapsedDisplay" class="text-lg font-mono font-semibold tabular-nums text-[var(--success)]">00:00</div>
+          </div>
+        </div>
+
+        <!-- Tonight's Live Scoreboard -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-lg surface-subtle">
+            <div class="text-xs text-[var(--muted-foreground)]">Picks Dodged</div>
+            <div id="closedPicks" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          </div>
+          <div class="p-2.5 rounded-lg surface-subtle">
+            <div class="text-xs text-[var(--muted-foreground)]">Urges Beaten</div>
+            <div id="closedUrges" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          </div>
+          <div class="p-2.5 rounded-lg surface-subtle">
+            <div class="text-xs text-[var(--muted-foreground)]">Est. Saved</div>
+            <div id="closedKcal" class="text-base font-semibold tabular-nums text-[var(--success)] mt-0.5">0 kcal</div>
+          </div>
+        </div>
+
+        <!-- Primary Action: Boss Fight Urge Button -->
+        <button type="button" onclick="launchUrgeBossFight()" class="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform">
+          <span>Craving Hitting? Start Urge Boss Fight</span>
+          <span class="text-xs font-normal opacity-90 whitespace-nowrap">+50 XP →</span>
+        </button>
+
+        <!-- Secondary Quick Actions -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="switchTab('urge'); selectUrgeMode('scrambler')" class="p-3 rounded-xl surface-subtle text-left hover:opacity-90 cursor-pointer">
+            <div class="text-xs font-semibold text-[var(--foreground)]">60s Brain Scrambler</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Kill visual food imagery</div>
+          </button>
+          <button type="button" onclick="switchTab('urge'); selectUrgeMode('cbt')" class="p-3 rounded-xl surface-subtle text-left hover:opacity-90 cursor-pointer">
+            <div class="text-xs font-semibold text-[var(--foreground)]">Catch an Excuse</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">CBT Snack Salesman</div>
+          </button>
+        </div>
+
+        <!-- Morning / Bedtime Check-In & Slip Valve -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" onclick="claimNightVictory()" class="flex-1 py-2.5 px-3.5 rounded-xl tint-success text-xs font-semibold text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+            I Made It to Bed / Morning — Claim Win (+100 XP)
+          </button>
+          <button type="button" onclick="openSlipModal()" class="py-2.5 px-3 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            Slip Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- TOMORROW LIST (Delayed Permission Parking Lot) -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">The "Tomorrow at Lunch" List</h3>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Saying "never" triggers rebellion. Park the craving here — you're allowed to have it tomorrow at noon. (90% of the time you won't even want it.)
+            </p>
+          </div>
+        </div>
+        <form onsubmit="addTomorrowItem(event)" class="flex gap-2">
+          <input id="tomorrowInput" type="text" placeholder="e.g., tortilla chips, leftover pasta, ice cream..." class="flex-1 min-w-0 text-xs px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          <button type="submit" class="px-3.5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0 cursor-pointer">
+            Park It
+          </button>
+        </form>
+        <ul id="tomorrowList" class="space-y-1.5"></ul>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: URGE LAB ==================== -->
+    <section id="tab-urge" class="hidden space-y-4">
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card">
+        <button id="urgeBtn-wave" onclick="selectUrgeMode('wave')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Urge Wave</button>
+        <button id="urgeBtn-scrambler" onclick="selectUrgeMode('scrambler')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">60s Scrambler</button>
+        <button id="urgeBtn-cbt" onclick="selectUrgeMode('cbt')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">CBT Decoder</button>
+      </div>
+
+      <!-- SUB-MODE A: 10-MINUTE URGE WAVE SURFER -->
+      <div id="urgeMode-wave" class="space-y-4">
+        <div class="surface-card rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">10-Minute Craving Wave</h2>
+              <p id="wavePhaseText" class="text-xs text-[var(--muted-foreground)]">Cravings peak around minute 3–4, then naturally collapse.</p>
+            </div>
+            <div id="waveTimer" class="text-xl font-mono font-semibold tabular-nums text-[var(--foreground)]">10:00</div>
+          </div>
+
+          <div class="w-full rounded-lg overflow-hidden surface-subtle p-2">
+            <canvas id="urgeWaveCanvas" class="w-full h-36 block"></canvas>
+          </div>
+
+          <!-- EFT Reminder Strip during peak -->
+          <div class="p-2.5 rounded-lg tint-primary text-xs leading-relaxed text-[var(--foreground)]">
+            <span class="font-semibold">Future You:</span> <span id="waveEftSnippet"></span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="waveStartBtn" type="button" onclick="toggleUrgeWave()" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              Start 10-Min Boss Fight
+            </button>
+            <button type="button" onclick="completeUrgeWave(true)" class="py-2.5 px-3 rounded-xl tint-success text-xs font-semibold text-[var(--foreground)] cursor-pointer">
+              Urge Passed! (+50 XP)
+            </button>
+          </div>
+        </div>
+
+        <!-- Physiological Sigh Breathing Pacer -->
+        <div class="surface-card rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[var(--foreground)]">Physiological Sigh (Decompression Reset)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Double-inhale nose, long slow exhale. Drops stress signal in 3 cycles.</p>
+            </div>
+            <button id="breathBtn" type="button" onclick="toggleBreathing()" class="px-3 py-1.5 rounded-lg surface-subtle text-xs font-semibold text-[var(--foreground)] cursor-pointer shrink-0">
+              Start
+            </button>
+          </div>
+          <div class="flex items-center gap-4 py-1">
+            <div class="w-16 h-16 rounded-full tint-primary flex items-center justify-center shrink-0">
+              <div id="breathOrb" class="breath-orb w-8 h-8 rounded-full bg-[var(--primary)] opacity-75"></div>
+            </div>
+            <div class="min-w-0">
+              <div id="breathCue" class="text-sm font-semibold text-[var(--foreground)]">Ready to exhale the day</div>
+              <div id="breathSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Tap Start for 3 guided cycles (inhale · top-up sip · long exhale).</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Texture-Matched Decoys -->
+        <div class="surface-card rounded-xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Sensory Decoy Swaps (Not Hunger — Texture Craving)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Tap what your mouth actually wants right now:</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="showDecoy('crunchy')" class="decoy-pill px-3 py-1.5 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">Crunchy</button>
+            <button onclick="showDecoy('sweet')" class="decoy-pill px-3 py-1.5 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">Sweet</button>
+            <button onclick="showDecoy('salty')" class="decoy-pill px-3 py-1.5 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">Salty / Savory</button>
+            <button onclick="showDecoy('comfort')" class="decoy-pill px-3 py-1.5 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">Warm / Unwind</button>
+          </div>
+          <div id="decoyOutput" class="p-3 rounded-lg surface-subtle text-xs leading-relaxed text-[var(--foreground)]">
+            Pick a craving texture above to get zero-calorie sensory substitutes + a hands-busy couch trick.
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MODE B: 60-SECOND VISUOSPATIAL CRAVING SCRAMBLER -->
+      <div id="urgeMode-scrambler" class="hidden space-y-4">
+        <div class="surface-card rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">60s Visuospatial Craving Scrambler</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+                Based on <strong>Elaborated Intrusion Theory</strong>: matching spatial shapes hijacks the exact working-memory channel your brain uses to picture snacks.
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs text-[var(--muted-foreground)]">Time</div>
+              <div id="scramblerTimer" class="text-lg font-mono font-semibold tabular-nums text-[var(--foreground)]">60s</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg surface-subtle">
+            <span>Pairs matched: <strong id="scramblerPairs" class="tabular-nums text-[var(--foreground)]">0</strong></span>
+            <span>Rounds cleared: <strong id="scramblerRounds" class="tabular-nums text-[var(--foreground)]">0</strong></span>
+          </div>
+
+          <!-- 4x4 Grid -->
+          <div id="scramblerGrid" class="grid grid-cols-4 gap-2 max-w-xs mx-auto py-1"></div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="scramblerStartBtn" type="button" onclick="startScrambler()" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              Start 60-Second Scramble
+            </button>
+          </div>
+          <p id="scramblerStatus" class="text-xs text-center text-[var(--muted-foreground)]">Flip two cards to match pairs. Clear boards fast to overwrite snack imagery!</p>
+        </div>
+      </div>
+
+      <!-- SUB-MODE C: CBT "SNACK SALESMAN" DECODER -->
+      <div id="urgeMode-cbt" class="hidden space-y-3">
+        <div class="surface-card rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Catch the "Snack Salesman"</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Every post-dinner snack starts with a permission-giving thought. Tap the pitch your brain is running right now:
+            </p>
+          </div>
+          <div id="cbtPitchList" class="grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <!-- CBT Reframe Output -->
+        <div id="cbtResultCard" class="hidden surface-card rounded-xl p-4 space-y-3 animate-pop">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cbtTrapBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md tint-warning text-[var(--foreground)]"></span>
+            <span class="text-xs text-[var(--muted-foreground)]">ACT + CBT Reframe</span>
+          </div>
+          <p id="cbtReframeText" class="text-sm leading-relaxed text-[var(--foreground)] font-medium"></p>
+          <div class="p-3 rounded-lg surface-subtle text-xs leading-relaxed text-[var(--muted-foreground)]">
+            <strong class="text-[var(--foreground)]">30-Second Move:</strong> <span id="cbtMoveText"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="logCbtCatch()" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              Salesman Rejected (+20 XP)
+            </button>
+            <button type="button" onclick="parkCurrentCbtToTomorrow()" class="py-2.5 px-3 rounded-xl surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
+              Park for Tomorrow
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3: PROGRESS ==================== -->
+    <section id="tab-progress" class="hidden space-y-4">
+
+      <!-- Identity Level & XP Card -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Current Identity Rank</div>
+            <div id="progRankTitle" class="text-base font-semibold text-[var(--foreground)]">Lvl 1 · Table Pusher</div>
+          </div>
+          <div class="text-right">
+            <div id="progXpText" class="text-sm font-semibold tabular-nums text-[var(--foreground)]">0 XP</div>
+            <div id="progNextLevel" class="text-xs text-[var(--muted-foreground)]">200 XP to Level 2</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--card-border)]">
+          <div id="progXpBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Measurable Weight Loss & Banked Energy KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Current Streak</div>
+          <div id="kpiStreak" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0d</div>
+          <div id="kpiBestStreak" class="text-xs text-[var(--muted-foreground)]">Best: 0d</div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Fat Loss Banked</div>
+          <div id="kpiLbsBanked" class="text-lg font-semibold tabular-nums text-[var(--success)] mt-0.5">0.00 lb</div>
+          <div id="kpiKcalTotal" class="text-xs text-[var(--muted-foreground)]">0 kcal saved</div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Urges Defeated</div>
+          <div id="kpiUrges" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Waves + CBT</div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Picks Dodged</div>
+          <div id="kpiPicks" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">During cleanup</div>
+        </div>
+      </div>
+
+      <!-- Weight Trajectory & 7-Day Moving Average -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Measurable Weight Loss &amp; 7-Day Trend</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Track morning weigh-ins. Focus on the smooth trend line — ignore daily water noise.</p>
+          </div>
+          <div id="weightDeltaBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md surface-subtle text-[var(--foreground)]">No weigh-ins yet</div>
+        </div>
+
+        <div class="w-full rounded-lg surface-subtle p-2">
+          <canvas id="weightChartCanvas" class="w-full h-44 block"></canvas>
+        </div>
+
+        <form onsubmit="addWeightEntry(event)" class="flex flex-wrap gap-2">
+          <input id="weightInput" type="number" step="0.1" min="60" max="600" placeholder="Morning weight (lbs)" class="flex-1 min-w-[140px] text-xs px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+            Log Weight
+          </button>
+        </form>
+        <p id="weightProjectionNote" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+
+      <!-- 28-Day "Don't Break the Chain" Heatmap -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">28-Day Cutoff Chain</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Never miss twice. Every green block compounds your goal.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)] inline-block"></span>Closed</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--warning)] inline-block"></span>Recovered</span>
+          </div>
+        </div>
+        <div id="chainGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- Trigger Intelligence -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Your Trigger Profile</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Auto-logged whenever you dodge a pick, catch a thought, or log a slip.</p>
+        </div>
+        <div id="triggerBars" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 4: PLAYBOOK & SETTINGS ==================== -->
+    <section id="tab-playbook" class="hidden space-y-4">
+
+      <!-- Future-Self Anchor & Goal Editor -->
+      <div id="eftEditor" class="surface-card rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Customize Your Future-Self Anchor &amp; Goal</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Episodic Future Thinking works best when the future scene is <em>specific, dated, and sensory</em> — not vague.
+          </p>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Vivid Future-Self Scene</label>
+            <textarea id="inputEftText" rows="3" class="w-full text-xs p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] leading-relaxed"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Weight (lbs)</label>
+              <input id="inputGoalWeight" type="number" step="0.5" placeholder="e.g. 175" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Date</label>
+              <input id="inputGoalDate" type="date" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Avg. Evening Snack (kcal)</label>
+              <input id="inputNightlyKcal" type="number" step="25" min="100" max="1500" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+            </div>
+          </div>
+          <button type="button" onclick="saveSettings()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+            Save Anchor &amp; Targets
+          </button>
+        </div>
+      </div>
+
+      <!-- Family Household Playbook -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Family &amp; Partner Household Protocol</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Designed for real homes where you can't ban snacks from the house.</p>
+        </div>
+        <div class="space-y-2 text-xs leading-relaxed">
+          <div class="p-3 rounded-lg surface-subtle">
+            <div class="font-semibold text-[var(--foreground)]">1. The Opaque Container Sweep</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">Visual cues fire dopamine before conscious thought. Pack leftovers into solid/opaque containers or foil immediately — out of sight cuts autopilot grabs in half.</div>
+          </div>
+          <div class="p-3 rounded-lg surface-subtle">
+            <div class="font-semibold text-[var(--foreground)]">2. The "Mint Before Scrape" Rule</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">Pop a strong peppermint or brush teeth <em>before</em> clearing the table. Menthol activates TRPM8 cold receptors and makes savory leftovers taste metallic and unappealing.</div>
+          </div>
+          <div class="p-3 rounded-lg surface-subtle">
+            <div class="font-semibold text-[var(--foreground)]">3. Couch Hands-Busy Station</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">If family snacks during TV, keep a tall glass of cold sparkling water or hot spiced tea in your dominant hand — or a low-effort fidget/craft — so your hand-to-mouth motor loop is already occupied.</div>
+          </div>
+          <div class="p-3 rounded-lg surface-subtle">
+            <div class="font-semibold text-[var(--foreground)]">4. The Low-Friction Partner Script</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">"I'm running a 30-day experiment where I close the kitchen right after dinner. Please keep enjoying your evening snacks — just don't offer me a bite, because my brain loves a shortcut!"</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- The Behavioral Science Cheat Sheet -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Why Every Tool Here Works (The Science)</h3>
+        <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
+          <p><strong class="text-[var(--foreground)]">Episodic Future Thinking (EFT):</strong> Brain imaging shows impulsive eating happens because we treat "Future Self" like a stranger. Vividly picturing a dated future scene shifts control from the limbic striatum back to the prefrontal cortex, directly countering immediate gratification.</p>
+          <p><strong class="text-[var(--foreground)]">Elaborated Intrusion Theory (60s Scrambler):</strong> Cravings become unbearable when we mentally <em>picture</em> the food. Brief visuospatial tasks compete for the same working memory channel and measurably drop craving intensity.</p>
+          <p><strong class="text-[var(--foreground)]">Urge Surfing (Smoking Cessation):</strong> An acute craving wave rises, crests around 3–5 minutes, and subsides by 10 minutes if unrewarded. Watching it pass rewires extinction learning.</p>
+          <p><strong class="text-[var(--foreground)]">Abstinence Violation Prevention (Slip Reset):</strong> One unplanned bite doesn't ruin weight loss — the <em>"I blew it, might as well binge"</em> spiral does. Logging a slip and immediately relocking the kitchen protects 90% of the night's win.</p>
+          <p><strong class="text-[var(--foreground)]">Delayed Permission (Tomorrow List):</strong> Strict prohibition sparks psychological reactance. Moving a craving to tomorrow at lunch calms the scarcity alarm immediately.</p>
+        </div>
+      </div>
+
+      <!-- Data & Demo Controls -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Preview &amp; Data Controls</h3>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="loadDemoData()" class="px-3 py-2 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
+            Load 14-Day Sample Data
+          </button>
+          <button type="button" onclick="exportData()" class="px-3 py-2 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
+            Copy JSON Backup
+          </button>
+          <button type="button" onclick="resetAllData()" class="px-3 py-2 rounded-lg tint-error text-xs font-medium text-[var(--foreground)] cursor-pointer">
+            Reset Fresh
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- SLIP RESET MODAL (Abstinence Violation Effect Prevention) -->
+  <div id="slipModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/50">
+    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 animate-pop">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">Damage Control Protocol</span>
+          <h3 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Stop a 50-kcal slip from becoming 700 kcal</h3>
+        </div>
+        <button type="button" onclick="closeSlipModal()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">Close</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+        The biggest trap in behavioral science is the <strong>Abstinence Violation Effect</strong> ("I ate one bite, so tonight is ruined"). One bite is just data. Re-lock the kitchen right now and keep your recovery momentum.
+      </p>
+      <div class="space-y-2">
+        <div class="text-xs font-medium text-[var(--foreground)]">What pulled you in?</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="confirmSlipReset('autopilot')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Cleanup autopilot</button>
+          <button type="button" onclick="confirmSlipReset('waste')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Leftover / waste</button>
+          <button type="button" onclick="confirmSlipReset('texture')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Sweet/crunchy craving</button>
+          <button type="button" onclick="confirmSlipReset('decompression')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Stress / unwinding</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--card)] border-t border-[var(--border)]">
+    <div class="max-w-xl mx-auto px-3 py-2 grid grid-cols-4 gap-1.5">
+      <button id="nav-tonight" onclick="switchTab('tonight')" class="tab-btn active py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Tonight</button>
+      <button id="nav-urge" onclick="switchTab('urge')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Urge Lab</button>
+      <button id="nav-progress" onclick="switchTab('progress')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Progress</button>
+      <button id="nav-playbook" onclick="switchTab('playbook')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Playbook</button>
+    </div>
+  </nav>
+
+  <script>
+    // ==================== STORAGE & DEFAULT STATE ====================
+    const STORAGE_KEY = 'kitchen_closed_state_v1';
+
+    function todayKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function defaultTargetDate() {
+      const d = new Date();
+      d.setDate(d.getDate() + 90);
+      return d.toISOString().slice(0, 10);
+    }
+
+    const DEFAULT_STATE = {
+      phase: 'open', // 'open' | 'cleanup' | 'closed'
+      cleanupStartedAt: null,
+      closedAt: null,
+      activeIfThen: 'IF I see leftover bites while clearing plates, THEN I scrape them straight into the bin/container.',
+      tonightPicks: 0,
+      tonightUrges: 0,
+      tonightSlipped: false,
+      xp: 0,
+      streak: 0,
+      bestStreak: 0,
+      totalKcalSaved: 0,
+      totalPicksDodged: 0,
+      totalUrgesDefeated: 0,
+      nightlyKcalEstimate: 350,
+      eftText: "Three months from now, I step on the scale noticeably lighter, my clothes fit loose and effortless, and I wake up proud knowing I outsmarted the late-night autopilot.",
+      goalWeight: 175,
+      goalDate: defaultTargetDate(),
+      tomorrowList: [],
+      history: {}, // 'YYYY-MM-DD': 'closed' | 'recovered'
+      weights: [], // { date: 'YYYY-MM-DD', lbs: number }
+      triggers: {
+        autopilot: 0,
+        waste: 0,
+        texture: 0,
+        decompression: 0
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          triggers: { ...DEFAULT_STATE.triggers, ...(parsed.triggers || {}) }
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Fallback silently if storage is restricted
+      }
+    }
+
+    let state = loadState();
+
+    // ==================== CONSTANTS & CONTENT ====================
+    const RANKS = [
+      { level: 1, title: 'Table Pusher', minXp: 0 },
+      { level: 2, title: 'Cleanup Ninja', minXp: 200 },
+      { level: 3, title: 'Urge Surfer', minXp: 500 },
+      { level: 4, title: 'Craving Slayer', minXp: 950 },
+      { level: 5, title: 'Delay Master', minXp: 1550 },
+      { level: 6, title: 'Iron Cutoff', minXp: 2400 }
+    ];
+
+    const WASTE_REFRAMES = [
+      "Your body is not a compost bin. The food is already 'spent' the moment you're full — the only choice is whether it goes in the trash or onto your waistline.",
+      "Paying for leftovers twice: once at the grocery store, and a second time by delaying your weight-loss goal by another day. Scrape it and move on.",
+      "Future You never wakes up at 7 AM thinking, 'Man, I sure wish I had eaten those three cold bites of dinner off the pan last night.'",
+      "A 120-calorie 'don't waste it' grab every night equals 12.5 pounds a year. That's the most expensive leftover on earth.",
+      "If it's worth saving, put it in a container for tomorrow's lunch. If it's too small to save, it's definitely too small to derail your night."
+    ];
+    let wasteIdx = 0;
+
+    const CBT_PITCHES = [
+      {
+        id: 'waste',
+        trigger: 'waste',
+        pitch: '"I hate wasting these last few bites while cleaning up."',
+        trap: 'Sunk Cost Fallacy',
+        reframe: "Eating food you don't need doesn't un-waste it — it just uses your stomach as the disposal unit. Pack it for tomorrow or scrape it straight in the bin.",
+        move: 'Put the plate in the sink, run hot water over it immediately, and take a sip of cold water or mint tea.'
+      },
+      {
+        id: 'earned',
+        trigger: 'decompression',
+        pitch: '"I had a long, stressful day — I deserve a treat on the couch."',
+        trap: 'Moral Licensing & Fake Reward',
+        reframe: 'Tiredness wants real rest, not a 9 PM blood-sugar spike followed by frustration tomorrow morning. Real self-care protects your bigger goal.',
+        move: 'Run 3 cycles of the Physiological Sigh in Urge Wave and pour a hot spiced herbal tea or cold sparkling water in a nice glass.'
+      },
+      {
+        id: 'texture',
+        trigger: 'texture',
+        pitch: '"I\'m not hungry, I just really want something sweet or crunchy."',
+        trap: 'Sensory-Specific Craving',
+        reframe: 'That is a mouth-texture itch, not an energy deficit. Your stomach is already fed — your brain is just fishing for a 15-second dopamine hit.',
+        move: 'Switch to a zero-cal texture decoy (ice chips, sparkling water with lime, cinnamon/peppermint tea) and play 60s of the Craving Scrambler.'
+      },
+      {
+        id: 'family',
+        trigger: 'autopilot',
+        pitch: '"My partner / family is snacking right here — why can\'t I?"',
+        trap: 'Social Cue Contagion',
+        reframe: "You're not deprived; you're running a deliberate upgrade toward a harder goal they aren't playing right now. Their bowl doesn't own your night.",
+        move: 'Put a tall zero-cal drink in your dominant hand, lean back, and read your Future-Self Anchor once.'
+      },
+      {
+        id: 'onebite',
+        trigger: 'autopilot',
+        pitch: '"Just one tiny handful won\'t hurt anything."',
+        trap: 'The Cue Reactivation Trap',
+        reframe: 'In smoking cessation, "just one puff" reactivates the craving loop immediately. Zero bites is actually way easier to defend than "just a few."',
+        move: 'Park that exact snack on the Tomorrow List for lunch and step out of the kitchen for 3 minutes.'
+      },
+      {
+        id: 'ruined',
+        trigger: 'autopilot',
+        pitch: '"I already picked a bite while cleaning — tonight is blown anyway."',
+        trap: 'Abstinence Violation Effect',
+        reframe: "A 60-calorie slip is a speed bump, not a totaled car. Locking it down right now saves 90% of tonight's calorie deficit.",
+        move: 'Tap Slip Reset on the Tonight tab, pop a fresh mint, and leave the kitchen immediately.'
+      }
+    ];
+    let activeCbtPitch = null;
+
+    const DECOYS = {
+      crunchy: {
+        title: 'Crunchy Craving Decoys',
+        text: '• Crush 3–4 ice cubes or chew crisp ice chips with a squeeze of lime.\n• Extra-cold, heavily carbonated sparkling water (mimics oral bite/fizz).\n• Strong xylitol peppermint gum to give your jaw rhythmic chewing feedback.'
+      },
+      sweet: {
+        title: 'Sweet Craving Decoys',
+        text: '• Cinnamon-apple, vanilla rooibos, or peppermint herbal tea (naturally sweet aroma without sugar).\n• Brush teeth with mint toothpaste — resets sweet receptors instantly.\n• Park the exact sweet item on your Tomorrow List for after lunch.'
+      },
+      salty: {
+        title: 'Salty / Savory Decoys',
+        text: '• A hot mug of light miso or savory vegetable broth (~15 kcal, deeply satisfying umami).\n• Sparkling mineral water with a tiny pinch of flaky salt and lemon.\n• Step away from the counter for 4 minutes — savory cravings fade fastest.'
+      },
+      comfort: {
+        title: 'Warm / Decompression Decoys',
+        text: '• Hold a warm mug of chamomile or ginger tea with both hands while watching TV.\n• Dim the lights, grab a blanket, and do 3 Physiological Sighs to shift into nervous-system rest.\n• Occupy your hands (sketch, stretch, fold laundry, or 60s Craving Scrambler).'
+      }
+    };
+
+    // ==================== UTILITY & UI HELPERS ====================
+    let toastTimer = null;
+    function showToast(text, badge = '') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastBadge').textContent = badge;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function getRankInfo(xp) {
+      let current = RANKS[0];
+      let next = RANKS[1];
+      for (let i = 0; i < RANKS.length; i++) {
+        if (xp >= RANKS[i].minXp) {
+          current = RANKS[i];
+          next = RANKS[i + 1] || null;
+        }
+      }
+      const pct = next
+        ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100))
+        : 100;
+      return { current, next, pct };
+    }
+
+    function addXp(amount, reason) {
+      const prevLevel = getRankInfo(state.xp).current.level;
+      state.xp += amount;
+      const nextLevel = getRankInfo(state.xp).current.level;
+      saveState();
+      if (nextLevel > prevLevel) {
+        const r = getRankInfo(state.xp).current;
+        showToast(`Level Up! You're now Lvl ${r.level} · ${r.title}`, `+${amount} XP`);
+      } else {
+        showToast(reason, `+${amount} XP`);
+      }
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      ['tonight', 'urge', 'progress', 'playbook'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tabName);
+      });
+      if (tabName === 'urge') {
+        requestAnimationFrame(drawUrgeWave);
+      }
+      if (tabName === 'progress') {
+        requestAnimationFrame(drawWeightChart);
+      }
+    }
+
+    // ==================== HOLD-TO-CLOSE INTERACTION ====================
+    let holdAnimFrame = null;
+    let holdStart = null;
+    const HOLD_DURATION = 1500;
+    const RING_CIRCUMFERENCE = 94.25;
+
+    function setupHoldButton() {
+      const btn = document.getElementById('holdCloseBtn');
+      const ring = document.getElementById('holdRing');
+      const label = document.getElementById('holdCloseLabel');
+
+      function startHold(e) {
+        e.preventDefault();
+        holdStart = performance.now();
+        label.textContent = 'Locking the kitchen...';
+        function step(now) {
+          const elapsed = now - holdStart;
+          const pct = Math.min(1, elapsed / HOLD_DURATION);
+          ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
+          if (pct >= 1) {
+            cancelHold(false);
+            triggerCloseKitchen();
+          } else {
+            holdAnimFrame = requestAnimationFrame(step);
+          }
+        }
+        holdAnimFrame = requestAnimationFrame(step);
+      }
+
+      function cancelHold(resetText = true) {
+        if (holdAnimFrame) cancelAnimationFrame(holdAnimFrame);
+        holdAnimFrame = null;
+        holdStart = null;
+        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+        if (resetText) label.textContent = 'Press & Hold 1.5s to Close the Kitchen';
+      }
+
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', () => cancelHold(true));
+      btn.addEventListener('pointerleave', () => cancelHold(true));
+      btn.addEventListener('pointercancel', () => cancelHold(true));
+    }
+
+    function updateCloseReady() {
+      // Visual polish hook — user can close anytime, checklist reinforces ritual
+    }
+
+    function triggerCloseKitchen() {
+      const sel = document.getElementById('ifThenSelect');
+      state.activeIfThen = sel.options[sel.selectedIndex].text;
+      state.phase = 'cleanup';
+      state.cleanupStartedAt = Date.now();
+      state.closedAt = Date.now();
+      state.tonightPicks = 0;
+      state.tonightUrges = 0;
+      state.tonightSlipped = false;
+      saveState();
+      addXp(30, 'Kitchen Closed! Cleanup Shield armed.');
+      renderAll();
+    }
+
+    function logResistedPick() {
+      state.tonightPicks += 1;
+      state.totalPicksDodged += 1;
+      state.totalKcalSaved += 120;
+      state.triggers.autopilot += 1;
+      addXp(25, 'Dodged a cleanup bite (~120 kcal saved)');
+    }
+
+    function showWasteReframe() {
+      const box = document.getElementById('wasteReframeBox');
+      const txt = document.getElementById('wasteReframeText');
+      txt.textContent = WASTE_REFRAMES[wasteIdx % WASTE_REFRAMES.length];
+      wasteIdx++;
+      state.triggers.waste += 1;
+      saveState();
+      box.classList.remove('hidden');
+    }
+
+    function enterCouchMode() {
+      state.phase = 'closed';
+      if (!state.closedAt) state.closedAt = Date.now();
+      saveState();
+      addXp(40, 'Cleanup survived! Kitchen locked for the night.');
+    }
+
+    function launchUrgeBossFight() {
+      switchTab('urge');
+      selectUrgeMode('wave');
+      if (!waveRunning) toggleUrgeWave();
+    }
+
+    function claimNightVictory() {
+      const key = todayKey(0);
+      const alreadyLogged = Boolean(state.history[key]);
+      state.history[key] = state.tonightSlipped ? 'recovered' : 'closed';
+      if (!alreadyLogged) {
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        state.totalKcalSaved += Number(state.nightlyKcalEstimate || 350);
+      }
+      state.phase = 'open';
+      state.cleanupStartedAt = null;
+      state.closedAt = null;
+      document.getElementById('chkPalate').checked = false;
+      document.getElementById('chkHands').checked = false;
+      saveState();
+      addXp(100, alreadyLogged ? 'Night locked in!' : `Night won! ~${state.nightlyKcalEstimate} kcal banked.`);
+    }
+
+    // ==================== SLIP RESET MODAL ====================
+    function openSlipModal() {
+      document.getElementById('slipModal').classList.remove('hidden');
+    }
+    function closeSlipModal() {
+      document.getElementById('slipModal').classList.add('hidden');
+    }
+    function confirmSlipReset(triggerKey) {
+      state.tonightSlipped = true;
+      state.triggers[triggerKey] = (state.triggers[triggerKey] || 0) + 1;
+      if (state.phase === 'cleanup') state.phase = 'closed';
+      closeSlipModal();
+      saveState();
+      addXp(15, 'Cascade stopped! Kitchen re-locked — zero shame.');
+    }
+
+    // ==================== TOMORROW LIST ====================
+    function addTomorrowItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('tomorrowInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.tomorrowList.unshift({ id: Date.now(), text: val, added: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) });
+      input.value = '';
+      saveState();
+      addXp(15, `Parked "${val}" for tomorrow at lunch`);
+    }
+
+    function resolveTomorrowItem(id, wanted) {
+      state.tomorrowList = state.tomorrowList.filter(item => item.id !== id);
+      saveState();
+      if (!wanted) {
+        addXp(20, "Didn't even want it the next day! Proof cravings fade.");
+      } else {
+        showToast('Enjoyed mindfully at lunch — guilt-free!', '');
+        renderAll();
+      }
+    }
+
+    // ==================== LIVE TIMERS ====================
+    setInterval(() => {
+      if (state.phase === 'cleanup' && state.cleanupStartedAt) {
+        const elapsedSec = Math.floor((Date.now() - state.cleanupStartedAt) / 1000);
+        const rem = Math.max(0, 15 * 60 - elapsedSec);
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        const el = document.getElementById('cleanupTimerDisplay');
+        if (el) el.textContent = rem > 0 ? `${m}:${s}` : 'DONE';
+      }
+      if (state.phase === 'closed' && state.closedAt) {
+        const elapsedSec = Math.floor((Date.now() - state.closedAt) / 1000);
+        const h = Math.floor(elapsedSec / 3600);
+        const m = Math.floor((elapsedSec % 3600) / 60);
+        const s = elapsedSec % 60;
+        const el = document.getElementById('closedElapsedDisplay');
+        if (el) {
+          el.textContent = h > 0
+            ? `${h}h ${String(m).padStart(2, '0')}m`
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+      }
+    }, 1000);
+
+    // ==================== URGE LAB: MODE SWITCHER ====================
+    function selectUrgeMode(mode) {
+      ['wave', 'scrambler', 'cbt'].forEach(m => {
+        document.getElementById(`urgeMode-${m}`).classList.toggle('hidden', m !== mode);
+        const btn = document.getElementById(`urgeBtn-${m}`);
+        if (m === mode) {
+          btn.className = 'urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          btn.className = 'urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]';
+        }
+      });
+      if (mode === 'wave') requestAnimationFrame(drawUrgeWave);
+      if (mode === 'scrambler' && !scramblerCards.length) initScramblerBoard();
+    }
+
+    // ==================== URGE WAVE SURFER ====================
+    const WAVE_TOTAL_SEC = 600;
+    let waveElapsed = 0;
+    let waveRunning = false;
+    let waveInterval = null;
+
+    function cravingIntensity(t) {
+      // t in [0, 1]: peaks sharply around t = 0.34 (~3.4 mins), decays smoothly to calm by t = 1
+      return Math.pow(t / 0.34, 1.45) * Math.exp(1.45 * (1 - t / 0.34));
+    }
+
+    function toggleUrgeWave() {
+      const btn = document.getElementById('waveStartBtn');
+      if (waveRunning) {
+        clearInterval(waveInterval);
+        waveRunning = false;
+        btn.textContent = 'Resume Urge Wave';
+      } else {
+        if (waveElapsed >= WAVE_TOTAL_SEC) waveElapsed = 0;
+        waveRunning = true;
+        btn.textContent = 'Pause Wave Timer';
+        waveInterval = setInterval(() => {
+          waveElapsed += 1;
+          updateWaveUI();
+          if (waveElapsed >= WAVE_TOTAL_SEC) {
+            clearInterval(waveInterval);
+            waveRunning = false;
+            completeUrgeWave(false);
+          }
+        }, 1000);
+      }
+      updateWaveUI();
+    }
+
+    function completeUrgeWave(early) {
+      clearInterval(waveInterval);
+      waveRunning = false;
+      waveElapsed = 0;
+      document.getElementById('waveStartBtn').textContent = 'Start 10-Min Boss Fight';
+      state.tonightUrges += 1;
+      state.totalUrgesDefeated += 1;
+      state.totalKcalSaved += 200;
+      state.triggers.texture += 1;
+      saveState();
+      updateWaveUI();
+      addXp(50, early ? 'Boss Defeated early! (~200 kcal saved)' : '10-Min Urge Wave Survived! (~200 kcal saved)');
+    }
+
+    function updateWaveUI() {
+      const rem = Math.max(0, WAVE_TOTAL_SEC - waveElapsed);
+      const m = String(Math.floor(rem / 60)).padStart(2, '0');
+      const s = String(rem % 60).padStart(2, '0');
+      document.getElementById('waveTimer').textContent = `${m}:${s}`;
+
+      const pct = waveElapsed / WAVE_TOTAL_SEC;
+      const phaseEl = document.getElementById('wavePhaseText');
+      if (waveElapsed === 0) {
+        phaseEl.textContent = 'Cravings peak around minute 3–4, then naturally collapse.';
+      } else if (pct < 0.25) {
+        phaseEl.textContent = 'Phase 1 · Rising — Notice the urge without obeying it.';
+      } else if (pct < 0.45) {
+        phaseEl.textContent = 'Phase 2 · Peak Crest — Hold steady. This is the hardest 90 seconds.';
+      } else if (pct < 0.78) {
+        phaseEl.textContent = 'Phase 3 · Breaking — The neurochemical wave is dropping now.';
+      } else {
+        phaseEl.textContent = 'Phase 4 · Clear Waters — Prefrontal cortex back in charge.';
+      }
+      drawUrgeWave();
+    }
+
+    function drawUrgeWave() {
+      const canvas = document.getElementById('urgeWaveCanvas');
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const cs = getComputedStyle(document.documentElement);
+      const primary = cs.getPropertyValue('--primary').trim() || '#2563eb';
+      const success = cs.getPropertyValue('--success').trim() || '#16a34a';
+      const muted = cs.getPropertyValue('--muted-foreground').trim() || '#888';
+      const border = cs.getPropertyValue('--border').trim() || '#444';
+
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 16, padR = 16, padT = 16, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Baseline
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT + plotH);
+      ctx.lineTo(w - padR, padT + plotH);
+      ctx.stroke();
+
+      // Axis labels (>= 12px)
+      ctx.fillStyle = muted;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('0m', padL, h - 6);
+      ctx.textAlign = 'center';
+      ctx.fillText('Peak ~3.5m', padL + plotW * 0.34, h - 6);
+      ctx.textAlign = 'right';
+      ctx.fillText('10m Calm', w - padR, h - 6);
+
+      // Draw full curve outline
+      const progress = Math.min(1, waveElapsed / WAVE_TOTAL_SEC);
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const t = i / 100;
+        const x = padL + t * plotW;
+        const y = padT + plotH - cravingIntensity(t) * (plotH - 6);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Draw elapsed progress fill + curve
+      if (progress > 0) {
+        ctx.beginPath();
+        ctx.moveTo(padL, padT + plotH);
+        const steps = Math.max(2, Math.round(progress * 100));
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * progress;
+          const x = padL + t * plotW;
+          const y = padT + plotH - cravingIntensity(t) * (plotH - 6);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(padL + progress * plotW, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = primary;
+        ctx.globalAlpha = 0.16;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * progress;
+          const x = padL + t * plotW;
+          const y = padT + plotH - cravingIntensity(t) * (plotH - 6);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = progress > 0.65 ? success : primary;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Marker dot
+      const dotX = padL + progress * plotW;
+      const dotY = padT + plotH - cravingIntensity(progress) * (plotH - 6);
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = progress > 0.65 ? success : primary;
+      ctx.fill();
+    }
+
+    // ==================== PHYSIOLOGICAL SIGH BREATHING ====================
+    let breathRunning = false;
+    let breathTimeout = null;
+    let breathCycle = 0;
+
+    function toggleBreathing() {
+      const btn = document.getElementById('breathBtn');
+      const orb = document.getElementById('breathOrb');
+      const cue = document.getElementById('breathCue');
+      const sub = document.getElementById('breathSub');
+
+      if (breathRunning) {
+        clearTimeout(breathTimeout);
+        breathRunning = false;
+        btn.textContent = 'Start';
+        orb.style.transform = 'scale(1)';
+        cue.textContent = 'Paused';
+        sub.textContent = 'Tap Start anytime to calm your nervous system.';
+        return;
+      }
+
+      breathRunning = true;
+      breathCycle = 0;
+      btn.textContent = 'Stop';
+
+      function runCycle() {
+        if (!breathRunning) return;
+        breathCycle += 1;
+        if (breathCycle > 3) {
+          breathRunning = false;
+          btn.textContent = 'Start';
+          orb.style.transform = 'scale(1)';
+          cue.textContent = '3 Cycles Complete — Nervous system shifted';
+          sub.textContent = 'Notice your shoulders drop. That was stress, not hunger.';
+          state.triggers.decompression += 1;
+          saveState();
+          return;
+        }
+        cue.textContent = `Cycle ${breathCycle}/3 · Inhale through nose`;
+        sub.textContent = 'Fill lungs ~80%...';
+        orb.style.transform = 'scale(1.45)';
+        breathTimeout = setTimeout(() => {
+          if (!breathRunning) return;
+          cue.textContent = `Cycle ${breathCycle}/3 · Quick 2nd top-up inhale`;
+          sub.textContent = 'One sharp sip of air through nose!';
+          orb.style.transform = 'scale(1.75)';
+          breathTimeout = setTimeout(() => {
+            if (!breathRunning) return;
+            cue.textContent = `Cycle ${breathCycle}/3 · Long, slow exhale`;
+            sub.textContent = 'Let all the tension out through your mouth...';
+            orb.style.transform = 'scale(0.85)';
+            breathTimeout = setTimeout(runCycle, 5500);
+          }, 1200);
+        }, 2800);
+      }
+      runCycle();
+    }
+
+    function showDecoy(key) {
+      const d = DECOYS[key];
+      const el = document.getElementById('decoyOutput');
+      el.innerHTML = `<div class="font-semibold text-[var(--foreground)] mb-1">${d.title}</div>` +
+        d.text.split('\n').map(line => `<div class="text-[var(--muted-foreground)]">${line}</div>`).join('');
+    }
+
+    // ==================== 60s VISUOSPATIAL CRAVING SCRAMBLER ====================
+    const SYMBOLS = ['◆', '▲', '●', '■', '✦', '⬟', '✚', '❖'];
+    let scramblerCards = [];
+    let flippedIdx = [];
+    let matchedCount = 0;
+    let totalPairs = 0;
+    let totalRounds = 0;
+    let scramblerTime = 60;
+    let scramblerRunning = false;
+    let scramblerInterval = null;
+    let lockBoard = false;
+
+    function initScramblerBoard() {
+      const deck = [...SYMBOLS, ...SYMBOLS].sort(() => Math.random() - 0.5);
+      scramblerCards = deck.map((sym, i) => ({ id: i, sym, flipped: false, matched: false }));
+      flippedIdx = [];
+      matchedCount = 0;
+      lockBoard = false;
+      renderScramblerGrid();
+    }
+
+    function renderScramblerGrid() {
+      const grid = document.getElementById('scramblerGrid');
+      grid.innerHTML = '';
+      scramblerCards.forEach((card, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tile-btn aspect-square rounded-xl font-bold text-xl flex items-center justify-center cursor-pointer ' +
+          (card.matched
+            ? 'tint-success text-[var(--success)] opacity-60'
+            : card.flipped
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'surface-subtle text-[var(--muted-foreground)] hover:opacity-85');
+        btn.textContent = (card.flipped || card.matched) ? card.sym : '·';
+        btn.onclick = () => onTileClick(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function startScrambler() {
+      clearInterval(scramblerInterval);
+      scramblerTime = 60;
+      totalPairs = 0;
+      totalRounds = 0;
+      scramblerRunning = true;
+      document.getElementById('scramblerPairs').textContent = '0';
+      document.getElementById('scramblerRounds').textContent = '0';
+      document.getElementById('scramblerTimer').textContent = '60s';
+      document.getElementById('scramblerStartBtn').textContent = 'Restart Scramble';
+      document.getElementById('scramblerStatus').textContent = 'Go! Keep your eyes busy matching spatial pairs.';
+      initScramblerBoard();
+
+      scramblerInterval = setInterval(() => {
+        scramblerTime -= 1;
+        document.getElementById('scramblerTimer').textContent = `${scramblerTime}s`;
+        if (scramblerTime <= 0) {
+          clearInterval(scramblerInterval);
+          scramblerRunning = false;
+          document.getElementById('scramblerStatus').textContent = `Complete! ${totalPairs} pairs matched — food imagery disrupted.`;
+          state.tonightUrges += 1;
+          state.totalUrgesDefeated += 1;
+          state.triggers.texture += 1;
+          addXp(40, `60s Scramble complete! ${totalPairs} pairs cleared.`);
+        }
+      }, 1000);
+    }
+
+    function onTileClick(idx) {
+      if (!scramblerRunning) {
+        startScrambler();
+      }
+      if (lockBoard) return;
+      const card = scramblerCards[idx];
+      if (card.flipped || card.matched) return;
+
+      card.flipped = true;
+      flippedIdx.push(idx);
+      renderScramblerGrid();
+
+      if (flippedIdx.length === 2) {
+        lockBoard = true;
+        const [a, b] = flippedIdx;
+        if (scramblerCards[a].sym === scramblerCards[b].sym) {
+          scramblerCards[a].matched = true;
+          scramblerCards[b].matched = true;
+          matchedCount += 1;
+          totalPairs += 1;
+          document.getElementById('scramblerPairs').textContent = String(totalPairs);
+          flippedIdx = [];
+          lockBoard = false;
+          renderScramblerGrid();
+          if (matchedCount === SYMBOLS.length) {
+            totalRounds += 1;
+            document.getElementById('scramblerRounds').textContent = String(totalRounds);
+            setTimeout(initScramblerBoard, 350);
+          }
+        } else {
+          setTimeout(() => {
+            scramblerCards[a].flipped = false;
+            scramblerCards[b].flipped = false;
+            flippedIdx = [];
+            lockBoard = false;
+            renderScramblerGrid();
+          }, 500);
+        }
+      }
+    }
+
+    // ==================== CBT DECODER ====================
+    function renderCbtPitches() {
+      const list = document.getElementById('cbtPitchList');
+      list.innerHTML = '';
+      CBT_PITCHES.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p-3 rounded-xl surface-subtle text-left hover:opacity-90 transition cursor-pointer flex items-center justify-between gap-2';
+        btn.innerHTML = `<span class="text-xs font-medium text-[var(--foreground)]">${p.pitch}</span><span class="text-xs text-[var(--link)] shrink-0">Decode →</span>`;
+        btn.onclick = () => selectCbtPitch(p);
+        list.appendChild(btn);
+      });
+    }
+
+    function selectCbtPitch(p) {
+      activeCbtPitch = p;
+      document.getElementById('cbtTrapBadge').textContent = p.trap;
+      document.getElementById('cbtReframeText').textContent = p.reframe;
+      document.getElementById('cbtMoveText').textContent = p.move;
+      const card = document.getElementById('cbtResultCard');
+      card.classList.remove('hidden');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function logCbtCatch() {
+      if (!activeCbtPitch) return;
+      state.tonightUrges += 1;
+      state.totalUrgesDefeated += 1;
+      state.triggers[activeCbtPitch.trigger] = (state.triggers[activeCbtPitch.trigger] || 0) + 1;
+      document.getElementById('cbtResultCard').classList.add('hidden');
+      saveState();
+      addXp(20, `Caught "${activeCbtPitch.trap}" in the act!`);
+    }
+
+    function parkCurrentCbtToTomorrow() {
+      switchTab('tonight');
+      setTimeout(() => {
+        const inp = document.getElementById('tomorrowInput');
+        inp.focus();
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+    }
+
+    // ==================== WEIGHT TRACKER & CHART ====================
+    function addWeightEntry(e) {
+      e.preventDefault();
+      const inp = document.getElementById('weightInput');
+      const val = parseFloat(inp.value);
+      if (isNaN(val) || val < 60 || val > 600) return;
+      const key = todayKey(0);
+      const existing = state.weights.find(w => w.date === key);
+      if (existing) existing.lbs = val;
+      else state.weights.push({ date: key, lbs: val });
+      state.weights.sort((a, b) => a.date.localeCompare(b.date));
+      inp.value = '';
+      saveState();
+      addXp(15, `Logged ${val.toFixed(1)} lbs`);
+      requestAnimationFrame(drawWeightChart);
+    }
+
+    function computeMovingAverage(entries, windowSize = 7) {
+      return entries.map((entry, idx) => {
+        const start = Math.max(0, idx - windowSize + 1);
+        const slice = entries.slice(start, idx + 1);
+        const avg = slice.reduce((acc, s) => acc + s.lbs, 0) / slice.length;
+        return { date: entry.date, lbs: avg };
+      });
+    }
+
+    function drawWeightChart() {
+      const canvas = document.getElementById('weightChartCanvas');
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const cs = getComputedStyle(document.documentElement);
+      const primary = cs.getPropertyValue('--primary').trim() || '#2563eb';
+      const success = cs.getPropertyValue('--success').trim() || '#16a34a';
+      const muted = cs.getPropertyValue('--muted-foreground').trim() || '#888';
+      const border = cs.getPropertyValue('--border').trim() || '#444';
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (!state.weights.length) {
+        ctx.fillStyle = muted;
+        ctx.font = '13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Log your first morning weigh-in below to see your trend line', w / 2, h / 2 - 6);
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText('(Or load 14-day sample data in Playbook to preview)', w / 2, h / 2 + 16);
+        return;
+      }
+
+      const entries = state.weights.slice(-30);
+      const avg = computeMovingAverage(entries, 7);
+      const goal = Number(state.goalWeight) || null;
+
+      let vals = entries.map(e => e.lbs);
+      if (goal && Math.abs(goal - vals[vals.length - 1]) < 25) vals.push(goal);
+      const minV = Math.floor(Math.min(...vals) - 1.5);
+      const maxV = Math.ceil(Math.max(...vals) + 1.5);
+      const span = Math.max(2, maxV - minV);
+
+      const padL = 42, padR = 14, padT = 14, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xFor = i => entries.length === 1 ? padL + plotW / 2 : padL + (i / (entries.length - 1)) * plotW;
+      const yFor = v => padT + plotH - ((v - minV) / span) * plotH;
+
+      // Horizontal guides
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = muted;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      [minV, (minV + maxV) / 2, maxV].forEach(v => {
+        const y = yFor(v);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(v.toFixed(0), padL - 6, y + 4);
+      });
+
+      // Goal line if in view
+      if (goal && goal >= minV && goal <= maxV) {
+        const gy = yFor(goal);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = success;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(w - padR, gy);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = success;
+        ctx.textAlign = 'left';
+        ctx.fillText(`Goal ${goal}`, padL + 4, gy - 5);
+      }
+
+      // Raw daily dots
+      entries.forEach((e, i) => {
+        ctx.beginPath();
+        ctx.arc(xFor(i), yFor(e.lbs), 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = muted;
+        ctx.globalAlpha = 0.6;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      // 7-day moving average line
+      ctx.beginPath();
+      avg.forEach((p, i) => {
+        const x = xFor(i);
+        const y = yFor(p.lbs);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Date labels
+      ctx.fillStyle = muted;
+      ctx.textAlign = 'left';
+      ctx.fillText(entries[0].date.slice(5), padL, h - 6);
+      if (entries.length > 1) {
+        ctx.textAlign = 'right';
+        ctx.fillText(entries[entries.length - 1].date.slice(5), w - padR, h - 6);
+      }
+    }
+
+    // ==================== SETTINGS & DEMO DATA ====================
+    function saveSettings() {
+      const eft = document.getElementById('inputEftText').value.trim();
+      const gw = parseFloat(document.getElementById('inputGoalWeight').value);
+      const gd = document.getElementById('inputGoalDate').value;
+      const kcal = parseInt(document.getElementById('inputNightlyKcal').value, 10);
+
+      if (eft) state.eftText = eft;
+      if (!isNaN(gw) && gw > 60) state.goalWeight = gw;
+      if (gd) state.goalDate = gd;
+      if (!isNaN(kcal) && kcal >= 100) state.nightlyKcalEstimate = kcal;
+
+      saveState();
+      renderAll();
+      showToast('Future-Self Anchor & targets saved!', '');
+    }
+
+    function loadDemoData() {
+      const hist = {};
+      const weights = [];
+      let w = 192.4;
+      for (let i = 14; i >= 1; i--) {
+        const key = todayKey(-i);
+        hist[key] = i === 9 ? 'recovered' : 'closed';
+        // Realistic daily water fluctuations with clear downward trend
+        w = w - 0.16 + (Math.sin(i * 1.7) * 0.45);
+        weights.push({ date: key, lbs: Number(w.toFixed(1)) });
+      }
+      state.history = hist;
+      state.weights = weights;
+      state.streak = 14;
+      state.bestStreak = 14;
+      state.xp = 1180;
+      state.totalKcalSaved = 5940;
+      state.totalPicksDodged = 23;
+      state.totalUrgesDefeated = 16;
+      state.goalWeight = 178;
+      state.triggers = { autopilot: 14, waste: 9, texture: 11, decompression: 8 };
+      state.tomorrowList = [
+        { id: 1, text: 'Kettle chips from the pantry', added: '9:15 PM' }
+      ];
+      saveState();
+      renderAll();
+      switchTab('progress');
+      showToast('Loaded 14-day sample progress!', '');
+    }
+
+    function exportData() {
+      const text = JSON.stringify(state, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Backup JSON copied to clipboard!', ''));
+      } else {
+        showToast('Backup ready in console', '');
+        console.log(text);
+      }
+    }
+
+    function resetAllData() {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      renderAll();
+      showToast('Reset to a clean Day 1 slate.', '');
+    }
+
+    // ==================== MAIN RENDER ====================
+    function renderAll() {
+      const rank = getRankInfo(state.xp);
+      const lbsBanked = state.totalKcalSaved / 3500;
+
+      // Header
+      document.getElementById('rankSubtitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title} · ${state.xp} XP`;
+      document.getElementById('headerStreak').textContent = `${state.streak} ${state.streak === 1 ? 'night' : 'nights'}`;
+      document.getElementById('headerLbs').textContent = `${lbsBanked.toFixed(2)} lb`;
+
+      const phaseBadge = document.getElementById('phaseBadge');
+      if (state.phase === 'open') {
+        phaseBadge.textContent = 'Dinner Open';
+        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap';
+      } else if (state.phase === 'cleanup') {
+        phaseBadge.textContent = 'Cleanup Shield';
+        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-warning text-[var(--foreground)] whitespace-nowrap';
+      } else {
+        phaseBadge.textContent = 'Kitchen Closed';
+        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-success text-[var(--foreground)] whitespace-nowrap';
+      }
+
+      // Tonight Phases
+      document.getElementById('phase-open').classList.toggle('hidden', state.phase !== 'open');
+      document.getElementById('phase-cleanup').classList.toggle('hidden', state.phase !== 'cleanup');
+      document.getElementById('phase-closed').classList.toggle('hidden', state.phase !== 'closed');
+
+      document.getElementById('activeIfThenBanner').innerHTML = `<strong>Tonight's Shield:</strong> ${state.activeIfThen}`;
+      document.getElementById('cleanupResistsCount').textContent = String(state.tonightPicks);
+      document.getElementById('cleanupKcalCount').textContent = String(state.tonightPicks * 120);
+
+      document.getElementById('closedPicks').textContent = String(state.tonightPicks);
+      document.getElementById('closedUrges').textContent = String(state.tonightUrges);
+      const tonightSaved = Number(state.nightlyKcalEstimate || 350) + (state.tonightPicks * 120);
+      document.getElementById('closedKcal').textContent = `${tonightSaved} kcal`;
+
+      // EFT Cards
+      document.getElementById('eftDisplayText').textContent = `"${state.eftText}"`;
+      document.getElementById('waveEftSnippet').textContent = state.eftText;
+      const daysToGoal = state.goalDate
+        ? Math.max(0, Math.ceil((new Date(state.goalDate) - new Date()) / 86400000))
+        : null;
+      document.getElementById('eftMetaLeft').textContent =
+        `Target: ${state.goalWeight ? state.goalWeight + ' lbs' : 'Measurable loss'}` +
+        (daysToGoal !== null ? ` · ${daysToGoal} days out` : '');
+      const monthlyLbs = ((Number(state.nightlyKcalEstimate || 350) * 30) / 3500).toFixed(1);
+      document.getElementById('eftMetaRight').textContent = `~${monthlyLbs} lbs / 30 nights`;
+
+      // Tomorrow List
+      const tList = document.getElementById('tomorrowList');
+      tList.innerHTML = '';
+      if (!state.tomorrowList.length) {
+        tList.innerHTML = `<li class="text-xs text-[var(--muted-foreground)] py-1">No cravings parked yet. Use this whenever a snack feels "urgent."</li>`;
+      } else {
+        state.tomorrowList.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 p-2.5 rounded-lg surface-subtle text-xs';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          const title = document.createElement('div');
+          title.className = 'font-medium text-[var(--foreground)] truncate';
+          title.textContent = item.text;
+          const meta = document.createElement('div');
+          meta.className = 'text-[var(--muted-foreground)]';
+          meta.textContent = `Parked at ${item.added}`;
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 shrink-0';
+          const btnSkip = document.createElement('button');
+          btnSkip.type = 'button';
+          btnSkip.className = 'px-2 py-1 rounded-md tint-success text-[var(--foreground)] font-medium cursor-pointer';
+          btnSkip.textContent = "Don't want it";
+          btnSkip.onclick = () => resolveTomorrowItem(item.id, false);
+          const btnHad = document.createElement('button');
+          btnHad.type = 'button';
+          btnHad.className = 'px-2 py-1 rounded-md surface-card text-[var(--muted-foreground)] cursor-pointer';
+          btnHad.textContent = 'Had it';
+          btnHad.onclick = () => resolveTomorrowItem(item.id, true);
+          actions.appendChild(btnSkip);
+          actions.appendChild(btnHad);
+
+          li.appendChild(info);
+          li.appendChild(actions);
+          tList.appendChild(li);
+        });
+      }
+
+      // Progress Tab
+      document.getElementById('progRankTitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title}`;
+      document.getElementById('progXpText').textContent = `${state.xp} XP`;
+      document.getElementById('progNextLevel').textContent = rank.next
+        ? `${rank.next.minXp - state.xp} XP to Lvl ${rank.next.level} (${rank.next.title})`
+        : 'Max Rank Achieved';
+      document.getElementById('progXpBar').style.width = `${rank.pct}%`;
+
+      document.getElementById('kpiStreak').textContent = `${state.streak}d`;
+      document.getElementById('kpiBestStreak').textContent = `Best: ${state.bestStreak}d`;
+      document.getElementById('kpiLbsBanked').textContent = `${lbsBanked.toFixed(2)} lb`;
+      document.getElementById('kpiKcalTotal').textContent = `${state.totalKcalSaved.toLocaleString()} kcal saved`;
+      document.getElementById('kpiUrges').textContent = String(state.totalUrgesDefeated);
+      document.getElementById('kpiPicks').textContent = String(state.totalPicksDodged);
+
+      // Weight delta badge & projection
+      const wBadge = document.getElementById('weightDeltaBadge');
+      const wNote = document.getElementById('weightProjectionNote');
+      if (state.weights.length >= 2) {
+        const first = state.weights[0].lbs;
+        const last = state.weights[state.weights.length - 1].lbs;
+        const diff = last - first;
+        wBadge.textContent = `${diff <= 0 ? '' : '+'}${diff.toFixed(1)} lbs since start`;
+        wBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-md ${diff <= 0 ? 'tint-success' : 'surface-subtle'} text-[var(--foreground)]`;
+      } else if (state.weights.length === 1) {
+        wBadge.textContent = `Start: ${state.weights[0].lbs.toFixed(1)} lbs`;
+      } else {
+        wBadge.textContent = 'No weigh-ins yet';
+      }
+      const yearlyLbs = ((Number(state.nightlyKcalEstimate || 350) * 365) / 3500).toFixed(0);
+      wNote.textContent = `Math check: Closing the kitchen at ~${state.nightlyKcalEstimate} kcal/night avoided creates a ~${monthlyLbs} lb/month (~${yearlyLbs} lb/year) energy deficit purely from stopping post-dinner eating.`;
+
+      // 28-Day Chain
+      const chainGrid = document.getElementById('chainGrid');
+      chainGrid.innerHTML = '';
+      for (let i = 27; i >= 0; i--) {
+        const key = todayKey(-i);
+        const status = state.history[key];
+        const dayNum = key.slice(8);
+        const cell = document.createElement('div');
+        cell.title = `${key}: ${status || 'not logged'}`;
+        cell.className = 'aspect-square rounded-lg flex items-center justify-center text-xs font-medium tabular-nums ' +
+          (status === 'closed'
+            ? 'bg-[var(--success)] text-[var(--primary-foreground)]'
+            : status === 'recovered'
+              ? 'bg-[var(--warning)] text-[var(--primary-foreground)]'
+              : i === 0
+                ? 'border-2 border-[var(--primary)] text-[var(--foreground)]'
+                : 'surface-subtle text-[var(--muted-foreground)]');
+        cell.textContent = dayNum;
+        chainGrid.appendChild(cell);
+      }
+
+      // Trigger Breakdown
+      const triggerLabels = [
+        { key: 'autopilot', label: 'Cleanup Autopilot & Visual Cues' },
+        { key: 'texture', label: 'Sweet / Crunchy / Salty Cravings' },
+        { key: 'waste', label: 'Hating Waste / Leftover Guilt' },
+        { key: 'decompression', label: 'Stress / Unwinding / Reward' }
+      ];
+      const totalTrig = Object.values(state.triggers).reduce((a, b) => a + b, 0) || 1;
+      const trigEl = document.getElementById('triggerBars');
+      trigEl.innerHTML = '';
+      triggerLabels.forEach(t => {
+        const count = state.triggers[t.key] || 0;
+        const pct = Math.round((count / totalTrig) * 100);
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--foreground)]">${t.label}</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">${count} (${count ? pct : 0}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden">
+            <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${count ? pct : 0}%"></div>
+          </div>
+        `;
+        trigEl.appendChild(row);
+      });
+
+      // Playbook inputs sync
+      document.getElementById('inputEftText').value = state.eftText;
+      document.getElementById('inputGoalWeight').value = state.goalWeight || '';
+      document.getElementById('inputGoalDate').value = state.goalDate || '';
+      document.getElementById('inputNightlyKcal').value = state.nightlyKcalEstimate || 350;
+    }
+
+    // ==================== BOOTSTRAP ====================
+    setupHoldButton();
+    renderCbtPitches();
+    renderAll();
+
+    window.addEventListener('resize', () => {
+      drawUrgeWave();
+      drawWeightChart();
+    });
+    window.addEventListener('themechange', () => {
+      drawUrgeWave();
+      drawWeightChart();
+    });
+
+    // Gentle haptic feedback on supported mobile devices
+    const _origAddXp = addXp;
+    addXp = function(amount, reason) {
+      if (navigator.vibrate) navigator.vibrate(18);
+      return _origAddXp(amount, reason);
+    };
+
+    // Register offline service worker for instant launch
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
