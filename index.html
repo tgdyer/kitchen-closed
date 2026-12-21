@@ -113,6 +113,7 @@
     .items-start { align-items: flex-start; }
     .items-center { align-items: center; }
     .items-end { align-items: flex-end; }
+    .items-baseline { align-items: baseline; }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
@@ -198,6 +199,8 @@
     .text-base { font-size: 1rem; line-height: 1.5rem; }
     .text-lg { font-size: 1.125rem; line-height: 1.65rem; }
     .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
     .font-normal { font-weight: 400; }
     .font-medium { font-weight: 500; }
     .font-semibold { font-weight: 600; }
@@ -309,6 +312,120 @@
 
     <!-- ==================== TAB 1: TONIGHT ==================== -->
     <section id="tab-tonight" class="space-y-4">
+
+      <!-- Mode Switcher: Home Cutoff vs Gauntlet (Away / Travel) -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl surface-card">
+        <button id="modeBtn-home" type="button" onclick="setAppMode('home')" class="py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Home Cutoff
+        </button>
+        <button id="modeBtn-gauntlet" type="button" onclick="setAppMode('gauntlet')" class="py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">
+          Gauntlet · Away
+        </button>
+      </div>
+
+      <!-- GAUNTLET (AWAY / HOLIDAY) BOUNTY MODE -->
+      <div id="gauntletPanel" class="hidden space-y-4">
+        <div class="surface-card rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Work Saved When You Get Home</div>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="gauntletMilesHero" class="text-3xl font-bold tabular-nums tracking-tight text-[var(--foreground)]">0.0 mi</span>
+                <span class="text-xs text-[var(--muted-foreground)]">walking / running erased</span>
+              </div>
+            </div>
+            <button type="button" onclick="resetGauntletTrip()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline underline-offset-2 shrink-0 cursor-pointer">
+              New trip
+            </button>
+          </div>
+
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Baseline = what you'd have eaten anyway. Eating a treat is just 0. Every pass you log below is pure profit you never have to burn off back home.
+          </p>
+
+          <!-- Trip Mini-Scoreboard -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-lg surface-subtle">
+              <div class="text-xs text-[var(--muted-foreground)]">Today</div>
+              <div id="gauntletTodayCount" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0 passes</div>
+            </div>
+            <div class="p-2.5 rounded-lg surface-subtle">
+              <div class="text-xs text-[var(--muted-foreground)]">Trip Total</div>
+              <div id="gauntletTripCount" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0 passes</div>
+            </div>
+            <div class="p-2.5 rounded-lg surface-subtle">
+              <div class="text-xs text-[var(--muted-foreground)]">Trip Banked</div>
+              <div id="gauntletTripKcal" class="text-base font-semibold tabular-nums text-[var(--success)] mt-0.5">0 kcal</div>
+            </div>
+          </div>
+
+          <!-- Optional Quick Context Tag -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Quick tag (optional):</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="gtag-kitchen" onclick="selectGauntletTag('kitchen', 'Kitchen walk-through')" class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Kitchen walk-through</button>
+              <button type="button" id="gtag-sweets" onclick="selectGauntletTag('sweets', 'Cookies / sweets')" class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer surface-subtle text-[var(--foreground)]">Cookies / sweets</button>
+              <button type="button" id="gtag-snacks" onclick="selectGauntletTag('snacks', 'Chips / candy bowl')" class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer surface-subtle text-[var(--foreground)]">Chips / candy bowl</button>
+              <button type="button" id="gtag-seconds" onclick="selectGauntletTag('seconds', 'Seconds / leftovers')" class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer surface-subtle text-[var(--foreground)]">Seconds / leftovers</button>
+            </div>
+          </div>
+
+          <!-- 1-Tap Pass Bounty Buttons -->
+          <div class="space-y-2">
+            <button type="button" onclick="logGauntletPass(100, 15, 'Small grab skipped')" class="w-full p-3.5 rounded-xl tint-success text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-[var(--foreground)]">Small Grab Skipped</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Handful of candy, chips, grazing bite · +100 kcal</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold tabular-nums text-[var(--success)]">-1.0 mi</div>
+                <div class="text-xs text-[var(--muted-foreground)]">+15 XP</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="logGauntletPass(150, 25, 'Classic treat skipped')" class="w-full p-3.5 rounded-xl tint-primary text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-[var(--foreground)]">Classic Treat Skipped</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Cookie, brownie, pastry, sweet drink · +150 kcal</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold tabular-nums text-[var(--foreground)]">-1.5 mi</div>
+                <div class="text-xs text-[var(--muted-foreground)]">+25 XP</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="logGauntletPass(250, 40, 'Heavy hit skipped')" class="w-full p-3.5 rounded-xl surface-subtle text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-[var(--foreground)]">Heavy Hit Skipped</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Pie slice, big dessert, second plate · +250 kcal</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold tabular-nums text-[var(--success)]">-2.5 mi</div>
+                <div class="text-xs text-[var(--muted-foreground)]">+40 XP</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Recent Passes Feed -->
+          <div class="pt-2 border-t border-[var(--card-border)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-[var(--foreground)]">Recent Passes Banked</span>
+              <button id="gauntletUndoBtn" type="button" onclick="undoLastGauntletPass()" class="hidden text-xs text-[var(--link)] hover:underline cursor-pointer">Undo last</button>
+            </div>
+            <ul id="gauntletLogList" class="space-y-1.5"></ul>
+          </div>
+
+          <!-- Fast Escape Hatch to Urge Lab -->
+          <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+            <button type="button" onclick="switchTab('urge'); selectUrgeMode('scrambler')" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">
+              Strong craving? 60s Brain Scrambler →
+            </button>
+            <button type="button" onclick="switchTab('urge'); selectUrgeMode('cbt')" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              Holiday CBT Reframe →
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Episodic Future Thinking (EFT) Anchor Card -->
       <div class="surface-card rounded-xl p-3.5 space-y-2">
@@ -909,6 +1026,7 @@
     }
 
     const DEFAULT_STATE = {
+      appMode: 'home', // 'home' | 'gauntlet'
       phase: 'open', // 'open' | 'cleanup' | 'closed'
       cleanupStartedAt: null,
       closedAt: null,
@@ -927,6 +1045,7 @@
       goalWeight: 175,
       goalDate: defaultTargetDate(),
       tomorrowList: [],
+      gauntletPasses: [], // { id, date, time, tag, label, kcal, xp }
       history: {}, // 'YYYY-MM-DD': 'closed' | 'recovered'
       weights: [], // { date: 'YYYY-MM-DD', lbs: number }
       triggers: {
@@ -945,6 +1064,7 @@
         return {
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
+          gauntletPasses: Array.isArray(parsed.gauntletPasses) ? parsed.gauntletPasses : [],
           triggers: { ...DEFAULT_STATE.triggers, ...(parsed.triggers || {}) }
         };
       } catch {
@@ -982,6 +1102,22 @@
     let wasteIdx = 0;
 
     const CBT_PITCHES = [
+      {
+        id: 'holiday-baseline',
+        trigger: 'autopilot',
+        pitch: '"I already gave in to a treat earlier — today is shot anyway."',
+        trap: 'Baseline Reset (Not All-or-Nothing)',
+        reframe: "That treat was just baseline — what you'd have eaten without this app. Zero guilt. Skipping the NEXT kitchen walk-through still erases 1.5 miles of work when you get home.",
+        move: 'Switch to Gauntlet · Away mode, walk past the next tray, and bank a quick pass.'
+      },
+      {
+        id: 'holiday-travel',
+        trigger: 'decompression',
+        pitch: '"I\'m visiting family for the holidays — I\'ll just deal with it Saturday."',
+        trap: 'Compound Discounting Trap',
+        reframe: "You don't need perfection this week. Passing on just 2–3 mindless grabs a day erases 15+ miles of extra work next week while still enjoying the treats you actually care about.",
+        move: 'Save your yes for the ONE treat you truly want today, and collect miles on every mindless grab.'
+      },
       {
         id: 'waste',
         trigger: 'waste',
@@ -1874,10 +2010,79 @@
       showToast('Reset to a clean Day 1 slate.', '');
     }
 
+    // ==================== GAUNTLET (AWAY) BOUNTY MODE ====================
+    let activeGauntletTagKey = 'kitchen';
+    let activeGauntletTagLabel = 'Kitchen walk-through';
+
+    function setAppMode(mode) {
+      state.appMode = mode === 'gauntlet' ? 'gauntlet' : 'home';
+      saveState();
+      renderAll();
+    }
+
+    function selectGauntletTag(key, label) {
+      activeGauntletTagKey = key;
+      activeGauntletTagLabel = label;
+      ['kitchen', 'sweets', 'snacks', 'seconds'].forEach(k => {
+        const btn = document.getElementById(`gtag-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer surface-subtle text-[var(--foreground)]';
+        }
+      });
+    }
+
+    function logGauntletPass(kcal, xp, label) {
+      const miles = (kcal / 100).toFixed(1);
+      const entry = {
+        id: Date.now(),
+        date: todayKey(0),
+        time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        tag: activeGauntletTagLabel,
+        tagKey: activeGauntletTagKey,
+        label,
+        kcal,
+        xp
+      };
+      state.gauntletPasses.unshift(entry);
+      state.totalKcalSaved += kcal;
+      state.totalPicksDodged += 1;
+      const trigMap = { kitchen: 'autopilot', sweets: 'texture', snacks: 'texture', seconds: 'waste' };
+      const tKey = trigMap[activeGauntletTagKey] || 'autopilot';
+      state.triggers[tKey] = (state.triggers[tKey] || 0) + 1;
+      saveState();
+      addXp(xp, `-${miles} mi erased! (${activeGauntletTagLabel})`);
+    }
+
+    function undoLastGauntletPass() {
+      if (!state.gauntletPasses.length) return;
+      const last = state.gauntletPasses.shift();
+      state.totalKcalSaved = Math.max(0, state.totalKcalSaved - (last.kcal || 0));
+      state.totalPicksDodged = Math.max(0, state.totalPicksDodged - 1);
+      state.xp = Math.max(0, state.xp - (last.xp || 0));
+      saveState();
+      renderAll();
+      showToast('Undid last pass.', '');
+    }
+
+    function resetGauntletTrip() {
+      if (!state.gauntletPasses.length) {
+        showToast('Trip counter is already fresh!', '');
+        return;
+      }
+      state.gauntletPasses = [];
+      saveState();
+      renderAll();
+      showToast('Started fresh trip counter (lifetime stats kept).', '');
+    }
+
     // ==================== MAIN RENDER ====================
     function renderAll() {
       const rank = getRankInfo(state.xp);
       const lbsBanked = state.totalKcalSaved / 3500;
+      const isGauntlet = state.appMode === 'gauntlet';
 
       // Header
       document.getElementById('rankSubtitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title} · ${state.xp} XP`;
@@ -1885,7 +2090,10 @@
       document.getElementById('headerLbs').textContent = `${lbsBanked.toFixed(2)} lb`;
 
       const phaseBadge = document.getElementById('phaseBadge');
-      if (state.phase === 'open') {
+      if (isGauntlet) {
+        phaseBadge.textContent = 'Gauntlet · Away';
+        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-primary text-[var(--foreground)] whitespace-nowrap';
+      } else if (state.phase === 'open') {
         phaseBadge.textContent = 'Dinner Open';
         phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap';
       } else if (state.phase === 'cleanup') {
@@ -1896,10 +2104,71 @@
         phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-success text-[var(--foreground)] whitespace-nowrap';
       }
 
-      // Tonight Phases
-      document.getElementById('phase-open').classList.toggle('hidden', state.phase !== 'open');
-      document.getElementById('phase-cleanup').classList.toggle('hidden', state.phase !== 'cleanup');
-      document.getElementById('phase-closed').classList.toggle('hidden', state.phase !== 'closed');
+      // Mode switcher styling
+      const btnHome = document.getElementById('modeBtn-home');
+      const btnGauntlet = document.getElementById('modeBtn-gauntlet');
+      btnHome.className = isGauntlet
+        ? 'py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]'
+        : 'py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
+      btnGauntlet.className = isGauntlet
+        ? 'py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]';
+
+      // Gauntlet vs Home Cutoff panels
+      document.getElementById('gauntletPanel').classList.toggle('hidden', !isGauntlet);
+      document.getElementById('phase-open').classList.toggle('hidden', isGauntlet || state.phase !== 'open');
+      document.getElementById('phase-cleanup').classList.toggle('hidden', isGauntlet || state.phase !== 'cleanup');
+      document.getElementById('phase-closed').classList.toggle('hidden', isGauntlet || state.phase !== 'closed');
+
+      // Render Gauntlet Trip Stats & Recent Feed
+      const today = todayKey(0);
+      const tripKcal = state.gauntletPasses.reduce((sum, p) => sum + (p.kcal || 0), 0);
+      const tripMiles = tripKcal / 100;
+      const todayPasses = state.gauntletPasses.filter(p => p.date === today).length;
+      document.getElementById('gauntletMilesHero').textContent = `${tripMiles.toFixed(1)} mi`;
+      document.getElementById('gauntletTodayCount').textContent = `${todayPasses} ${todayPasses === 1 ? 'pass' : 'passes'}`;
+      document.getElementById('gauntletTripCount').textContent = `${state.gauntletPasses.length} ${state.gauntletPasses.length === 1 ? 'pass' : 'passes'}`;
+      document.getElementById('gauntletTripKcal').textContent = `${tripKcal.toLocaleString()} kcal`;
+      document.getElementById('gauntletUndoBtn').classList.toggle('hidden', state.gauntletPasses.length === 0);
+
+      const gList = document.getElementById('gauntletLogList');
+      gList.innerHTML = '';
+      if (!state.gauntletPasses.length) {
+        const emptyLi = document.createElement('li');
+        emptyLi.className = 'text-xs text-[var(--muted-foreground)] py-1';
+        emptyLi.textContent = 'Walked past something tempting? Tap a button above to bank your first mile.';
+        gList.appendChild(emptyLi);
+      } else {
+        state.gauntletPasses.slice(0, 6).forEach(p => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 p-2.5 rounded-lg surface-subtle text-xs';
+          const left = document.createElement('div');
+          left.className = 'min-w-0';
+          const line1 = document.createElement('div');
+          line1.className = 'font-medium text-[var(--foreground)] truncate';
+          line1.textContent = `${p.tag || p.label}`;
+          const line2 = document.createElement('div');
+          line2.className = 'text-[var(--muted-foreground)]';
+          line2.textContent = `${p.time} · ${p.label}`;
+          left.appendChild(line1);
+          left.appendChild(line2);
+
+          const right = document.createElement('div');
+          right.className = 'text-right shrink-0';
+          const mEl = document.createElement('div');
+          mEl.className = 'font-semibold tabular-nums text-[var(--success)]';
+          mEl.textContent = `-${((p.kcal || 0) / 100).toFixed(1)} mi`;
+          const kEl = document.createElement('div');
+          kEl.className = 'text-[var(--muted-foreground)] tabular-nums';
+          kEl.textContent = `+${p.kcal} kcal`;
+          right.appendChild(mEl);
+          right.appendChild(kEl);
+
+          li.appendChild(left);
+          li.appendChild(right);
+          gList.appendChild(li);
+        });
+      }
 
       document.getElementById('activeIfThenBanner').innerHTML = `<strong>Tonight's Shield:</strong> ${state.activeIfThen}`;
       document.getElementById('cleanupResistsCount').textContent = String(state.tonightPicks);
