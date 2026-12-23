@@ -929,7 +929,8 @@
 
   <script>
     // ==================== STORAGE & DEFAULT STATE ====================
-    const STORAGE_KEY = 'kitchen_closed_state_v1';
+    const STORAGE_KEY = 'kitchen_closed_state_v2';
+    try { localStorage.removeItem('kitchen_closed_state_v1'); } catch {} // test data from the first version
 
     function todayKey(offsetDays = 0) {
       const d = new Date();
