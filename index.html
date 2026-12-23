@@ -83,6 +83,16 @@
     .tile-btn:active { transform: scale(0.95); }
     @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
     .animate-pop { animation: popIn 180ms ease-out; }
+    button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    summary { min-height: 28px; }
+    .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; width: 100%; }
+    .week span { display: block; text-align: center; font-size: 0.8125rem; color: var(--muted-foreground); }
+    .week i { display: block; height: 10px; border-radius: 5px; margin-bottom: 4px; background: var(--content); border: 1px solid var(--border); }
+    .week .closed i { background: var(--success); border-color: var(--success); }
+    .week .recovered i { background: var(--warning); border-color: var(--warning); }
+    .week .late i { background: var(--muted-foreground); border-color: var(--muted-foreground); }
+    .week .now { color: var(--foreground); font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { *, .animate-pop { animation: none !important; } }
     nav.fixed { padding-bottom: env(safe-area-inset-bottom); }
 
     /* Layout & display */
@@ -194,9 +204,9 @@
     .aspect-square { aspect-ratio: 1 / 1; }
 
     /* Typography */
-    .text-xs { font-size: 0.8125rem; line-height: 1.2rem; }
-    .text-sm { font-size: 0.9375rem; line-height: 1.35rem; }
-    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-xs { font-size: 0.875rem; line-height: 1.3rem; }
+    .text-sm { font-size: 1rem; line-height: 1.45rem; }
+    .text-base { font-size: 1.0625rem; line-height: 1.5rem; }
     .text-lg { font-size: 1.125rem; line-height: 1.65rem; }
     .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
     .text-2xl { font-size: 1.5rem; line-height: 2rem; }
@@ -289,7 +299,7 @@
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)] truncate">Kitchen Closed</h1>
           <span id="phaseBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap">Kitchen Open</span>
         </div>
-        <p id="rankSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Lvl 1 · Table Pusher · 0 XP</p>
+        <p id="rankSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <div class="text-right">
@@ -305,7 +315,7 @@
     </header>
 
     <!-- Toast Banner -->
-    <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-24px)] px-3.5 py-2.5 rounded-lg surface-card shadow-lg flex items-center justify-between gap-2 text-xs font-medium animate-pop">
+    <div id="toast" role="status" class="hidden fixed left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-24px)] px-3.5 py-2.5 rounded-lg surface-card shadow-lg flex items-center justify-between gap-2 text-sm font-medium" style="bottom:calc(76px + env(safe-area-inset-bottom))">
       <span id="toastText" class="text-[var(--foreground)]"></span>
       <span id="toastBadge" class="shrink-0 font-semibold text-[var(--success)]"></span>
     </div>
@@ -344,6 +354,8 @@
         </div>
       </div>
 
+      <button type="button" onclick="switchTab('progress')" aria-label="Last seven nights. Open progress." class="w-full px-2 py-1 cursor-pointer"><span id="weekStrip" class="week"></span></button>
+
       <!-- Mode Switcher: Home Cutoff vs Gauntlet (Away / Travel) -->
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl surface-card">
         <button id="modeBtn-home" type="button" onclick="setAppMode('home')" class="py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
@@ -359,10 +371,9 @@
         <div class="surface-card rounded-xl p-4 sm:p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Work Saved When You Get Home</div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Passed up today</div>
               <div class="flex items-baseline gap-2 mt-1">
-                <span id="gauntletMilesHero" class="text-3xl font-bold tabular-nums tracking-tight text-[var(--foreground)]">0.0 mi</span>
-                <span class="text-xs text-[var(--muted-foreground)]">walking / running erased</span>
+                <span id="gauntletMilesHero" class="text-3xl font-bold tabular-nums tracking-tight text-[var(--foreground)]">0</span>
               </div>
             </div>
             <button type="button" onclick="resetGauntletTrip()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline underline-offset-2 shrink-0 cursor-pointer">
@@ -371,24 +382,10 @@
           </div>
 
           <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-            Baseline = what you'd have eaten anyway. Eating a treat is just 0. Every pass you log below is pure profit you never have to burn off back home.
+            Enjoy the treats you actually want. Tap when you walk past one you don't.
           </p>
 
-          <!-- Trip Mini-Scoreboard -->
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="p-2.5 rounded-lg surface-subtle">
-              <div class="text-xs text-[var(--muted-foreground)]">Today</div>
-              <div id="gauntletTodayCount" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0 passes</div>
-            </div>
-            <div class="p-2.5 rounded-lg surface-subtle">
-              <div class="text-xs text-[var(--muted-foreground)]">Trip Total</div>
-              <div id="gauntletTripCount" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0 passes</div>
-            </div>
-            <div class="p-2.5 rounded-lg surface-subtle">
-              <div class="text-xs text-[var(--muted-foreground)]">Trip Banked</div>
-              <div id="gauntletTripKcal" class="text-base font-semibold tabular-nums text-[var(--success)] mt-0.5">0 kcal</div>
-            </div>
-          </div>
+          <p class="text-xs text-[var(--muted-foreground)]"><span id="gauntletTripCount"></span> this trip</p>
 
           <!-- Optional Quick Context Tag -->
           <div class="space-y-1.5">
@@ -406,41 +403,32 @@
             <button type="button" onclick="logGauntletPass(100, 15, 'Small grab skipped')" class="w-full p-3.5 rounded-xl tint-success text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-[var(--foreground)]">Small Grab Skipped</div>
-                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Handful of candy, chips, grazing bite · +100 kcal</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Handful of candy, chips, grazing bite</div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-bold tabular-nums text-[var(--success)]">-1.0 mi</div>
-                <div class="text-xs text-[var(--muted-foreground)]">+15 XP</div>
-              </div>
+              
             </button>
 
             <button type="button" onclick="logGauntletPass(150, 25, 'Classic treat skipped')" class="w-full p-3.5 rounded-xl tint-primary text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-[var(--foreground)]">Classic Treat Skipped</div>
-                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Cookie, brownie, pastry, sweet drink · +150 kcal</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Cookie, brownie, pastry, sweet drink</div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-bold tabular-nums text-[var(--foreground)]">-1.5 mi</div>
-                <div class="text-xs text-[var(--muted-foreground)]">+25 XP</div>
-              </div>
+              
             </button>
 
             <button type="button" onclick="logGauntletPass(250, 40, 'Heavy hit skipped')" class="w-full p-3.5 rounded-xl surface-subtle text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-[var(--foreground)]">Heavy Hit Skipped</div>
-                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Pie slice, big dessert, second plate · +250 kcal</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Pie slice, big dessert, second plate</div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-bold tabular-nums text-[var(--success)]">-2.5 mi</div>
-                <div class="text-xs text-[var(--muted-foreground)]">+40 XP</div>
-              </div>
+              
             </button>
           </div>
 
           <!-- Recent Passes Feed -->
           <div class="pt-2 border-t border-[var(--card-border)] space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-[var(--foreground)]">Recent Passes Banked</span>
+              <span class="text-xs font-semibold text-[var(--foreground)]">Recent</span>
               <button id="gauntletUndoBtn" type="button" onclick="undoLastGauntletPass()" class="hidden text-xs text-[var(--link)] hover:underline cursor-pointer">Undo last</button>
             </div>
             <ul id="gauntletLogList" class="space-y-1.5"></ul>
@@ -449,10 +437,10 @@
           <!-- Fast Escape Hatch to Urge Lab -->
           <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
             <button type="button" onclick="switchTab('urge'); selectUrgeMode('scrambler')" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">
-              Strong craving? 60s Brain Scrambler →
+              Strong craving? Distract me →
             </button>
             <button type="button" onclick="switchTab('urge'); selectUrgeMode('cbt')" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
-              Holiday CBT Reframe →
+              Catch the excuse →
             </button>
           </div>
         </div>
@@ -482,8 +470,8 @@
               <option value="guests">IF I get home or guests leave, THEN retainers go in before I sit down.</option>
               <option value="scrape">IF I see leftover bites while clearing plates, THEN I scrape them straight into the bin/container.</option>
               <option value="cup">IF my hand reaches for food on the counter, THEN I pick up my tea/water glass instead.</option>
-              <option value="family">IF family pulls out evening snacks on the couch, THEN I open the Urge Lab for 60 seconds.</option>
-              <option value="tomorrow">IF a craving feels urgent, THEN I park it on the Tomorrow List for lunch.</option>
+              <option value="family">IF family pulls out evening snacks on the couch, THEN I open Cravings for 60 seconds.</option>
+              <option value="tomorrow">IF a craving feels urgent, THEN I save it for tomorrow's lunch.</option>
             </select>
           </div>
         <!-- Cleanup Interactive Counters -->
@@ -491,7 +479,6 @@
           <button type="button" onclick="logResistedPick()" class="p-3 rounded-xl tint-success text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-[var(--foreground)]">Passed on a leftover bite</span>
-              <span class="text-xs font-semibold text-[var(--success)]">+25 XP</span>
             </div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1">
               Tonight: <strong id="cleanupResistsCount" class="text-[var(--foreground)] tabular-nums">0</strong> resisted
@@ -518,7 +505,7 @@
           <p id="wasteReframeText" class="text-xs leading-relaxed text-[var(--foreground)]"></p>
           <div class="flex items-center gap-2 pt-1">
             <button type="button" onclick="logResistedPick(); document.getElementById('wasteReframeBox').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">
-              Bin it &amp; Bank +25 XP
+              Bin it
             </button>
             <button type="button" onclick="document.getElementById('wasteReframeBox').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
               Dismiss
@@ -533,16 +520,16 @@
       <div class="surface-card rounded-xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h3 class="text-sm font-semibold text-[var(--foreground)]">The "Tomorrow at Lunch" List</h3>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Save it for tomorrow</h3>
             <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-              Saying "never" triggers rebellion. Park the craving here — you're allowed to have it tomorrow at noon. (90% of the time you won't even want it.)
+              Not never, just not tonight. Have it at lunch if you still want it.
             </p>
           </div>
         </div>
         <form onsubmit="addTomorrowItem(event)" class="flex gap-2">
-          <input id="tomorrowInput" type="text" placeholder="e.g., tortilla chips, leftover pasta, ice cream..." class="flex-1 min-w-0 text-xs px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          <input id="tomorrowInput" type="text" placeholder="What do you want?" aria-label="Craving to save for tomorrow" class="flex-1 min-w-0 text-xs px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
           <button type="submit" class="px-3.5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0 cursor-pointer">
-            Park It
+            Save
           </button>
         </form>
         <ul id="tomorrowList" class="space-y-1.5"></ul>
@@ -555,9 +542,9 @@
 
       <!-- Mode Switcher -->
       <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl surface-card">
-        <button id="urgeBtn-wave" onclick="selectUrgeMode('wave')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Urge Wave</button>
-        <button id="urgeBtn-scrambler" onclick="selectUrgeMode('scrambler')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">60s Scrambler</button>
-        <button id="urgeBtn-cbt" onclick="selectUrgeMode('cbt')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">CBT Decoder</button>
+        <button id="urgeBtn-wave" onclick="selectUrgeMode('wave')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Ride it out</button>
+        <button id="urgeBtn-scrambler" onclick="selectUrgeMode('scrambler')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">Distract me</button>
+        <button id="urgeBtn-cbt" onclick="selectUrgeMode('cbt')" class="urge-mode-btn py-2 px-2 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">Excuses</button>
       </div>
 
       <!-- SUB-MODE A: 10-MINUTE URGE WAVE SURFER -->
@@ -565,8 +552,8 @@
         <div class="surface-card rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-[var(--foreground)]">10-Minute Craving Wave</h2>
-              <p id="wavePhaseText" class="text-xs text-[var(--muted-foreground)]">Cravings peak around minute 3–4, then naturally collapse.</p>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Ride it out</h2>
+              <p id="wavePhaseText" class="text-xs text-[var(--muted-foreground)]">Most cravings rise, crest and fade. You only have to watch.</p>
             </div>
             <div id="waveTimer" class="text-xl font-mono font-semibold tabular-nums text-[var(--foreground)]">10:00</div>
           </div>
@@ -577,7 +564,7 @@
 
           <!-- EFT Reminder Strip during peak -->
           <div class="p-2.5 rounded-lg tint-primary text-xs leading-relaxed text-[var(--foreground)]">
-            <span class="font-semibold">Future You:</span> <span id="waveEftSnippet"></span>
+            <span class="font-semibold">Remember:</span> <span id="waveEftSnippet"></span>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -594,11 +581,12 @@
         </div>
 
         <!-- Physiological Sigh Breathing Pacer -->
-        <div class="surface-card rounded-xl p-4 space-y-3">
+        <details class="surface-card rounded-xl p-4">
+          <summary class="text-sm font-semibold text-[var(--foreground)] cursor-pointer">Breathe</summary>
+          <div class="space-y-3 pt-2">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold text-[var(--foreground)]">Physiological Sigh (Decompression Reset)</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Double-inhale nose, long slow exhale. Drops stress signal in 3 cycles.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Two breaths in through the nose, one long breath out. Three rounds.</p>
             </div>
             <button id="breathBtn" type="button" onclick="toggleBreathing()" class="px-3 py-1.5 rounded-lg surface-subtle text-xs font-semibold text-[var(--foreground)] cursor-pointer shrink-0">
               Start
@@ -613,12 +601,13 @@
               <div id="breathSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Tap Start for 3 guided cycles (inhale · top-up sip · long exhale).</div>
             </div>
           </div>
-        </div>
+        </div></details>
 
         <!-- Texture-Matched Decoys -->
-        <div class="surface-card rounded-xl p-4 space-y-3">
+        <details class="surface-card rounded-xl p-4">
+          <summary class="text-sm font-semibold text-[var(--foreground)] cursor-pointer">Something for your mouth, not a snack</summary>
+          <div class="space-y-3 pt-2">
           <div>
-            <h3 class="text-sm font-semibold text-[var(--foreground)]">Sensory Decoy Swaps (Not Hunger — Texture Craving)</h3>
             <p class="text-xs text-[var(--muted-foreground)]">Tap what your mouth actually wants right now:</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -630,7 +619,7 @@
           <div id="decoyOutput" class="p-3 rounded-lg surface-subtle text-xs leading-relaxed text-[var(--foreground)]">
             Pick a craving texture above to get zero-calorie sensory substitutes + a hands-busy couch trick.
           </div>
-        </div>
+        </div></details>
       </div>
 
       <!-- SUB-MODE B: 60-SECOND VISUOSPATIAL CRAVING SCRAMBLER -->
@@ -638,9 +627,9 @@
         <div class="surface-card rounded-xl p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-[var(--foreground)]">60s Visuospatial Craving Scrambler</h2>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Match the pairs</h2>
               <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-                Based on <strong>Elaborated Intrusion Theory</strong>: matching spatial shapes hijacks the exact working-memory channel your brain uses to picture snacks.
+                Cravings run on pictures. Give your eyes something else to do for 60 seconds.
               </p>
             </div>
             <div class="text-right shrink-0">
@@ -659,10 +648,10 @@
 
           <div class="flex items-center justify-between gap-2 pt-1">
             <button id="scramblerStartBtn" type="button" onclick="startScrambler()" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-              Start 60-Second Scramble
+              Start
             </button>
           </div>
-          <p id="scramblerStatus" class="text-xs text-center text-[var(--muted-foreground)]">Flip two cards to match pairs. Clear boards fast to overwrite snack imagery!</p>
+          <p id="scramblerStatus" class="text-xs text-center text-[var(--muted-foreground)]">Flip two cards to match pairs. </p>
         </div>
       </div>
 
@@ -670,9 +659,9 @@
       <div id="urgeMode-cbt" class="hidden space-y-3">
         <div class="surface-card rounded-xl p-4 space-y-3">
           <div>
-            <h2 class="text-sm font-semibold text-[var(--foreground)]">Catch the "Snack Salesman"</h2>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">What is your brain pitching?</h2>
             <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-              Every post-dinner snack starts with a permission-giving thought. Tap the pitch your brain is running right now:
+              Tap the excuse you hear.
             </p>
           </div>
           <div id="cbtPitchList" class="grid grid-cols-1 gap-2"></div>
@@ -682,7 +671,7 @@
         <div id="cbtResultCard" class="hidden surface-card rounded-xl p-4 space-y-3 animate-pop">
           <div class="flex items-center justify-between gap-2">
             <span id="cbtTrapBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md tint-warning text-[var(--foreground)]"></span>
-            <span class="text-xs text-[var(--muted-foreground)]">ACT + CBT Reframe</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Reframe</span>
           </div>
           <p id="cbtReframeText" class="text-sm leading-relaxed text-[var(--foreground)] font-medium"></p>
           <div class="p-3 rounded-lg surface-subtle text-xs leading-relaxed text-[var(--muted-foreground)]">
@@ -690,7 +679,7 @@
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <button type="button" onclick="logCbtCatch()" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-              Salesman Rejected (+20 XP)
+              Not buying it
             </button>
             <button type="button" onclick="parkCurrentCbtToTomorrow()" class="py-2.5 px-3 rounded-xl surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
               Park for Tomorrow
@@ -703,70 +692,6 @@
 
     <!-- ==================== TAB 3: PROGRESS ==================== -->
     <section id="tab-progress" class="hidden space-y-4">
-
-      <!-- Identity Level & XP Card -->
-      <div class="surface-card rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs text-[var(--muted-foreground)]">Current Identity Rank</div>
-            <div id="progRankTitle" class="text-base font-semibold text-[var(--foreground)]">Lvl 1 · Table Pusher</div>
-          </div>
-          <div class="text-right">
-            <div id="progXpText" class="text-sm font-semibold tabular-nums text-[var(--foreground)]">0 XP</div>
-            <div id="progNextLevel" class="text-xs text-[var(--muted-foreground)]">200 XP to Level 2</div>
-          </div>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--card-border)]">
-          <div id="progXpBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Measurable Weight Loss & Banked Energy KPIs -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Win Streak</div>
-          <div id="kpiStreak" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0d</div>
-          <div id="kpiBestStreak" class="text-xs text-[var(--muted-foreground)]">Best: 0d</div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Retainers In · 7 nights</div>
-          <div id="kpiLbsBanked" class="text-lg font-semibold tabular-nums text-[var(--success)] mt-0.5">0 of 7</div>
-          <div id="kpiKcalTotal" class="text-xs text-[var(--muted-foreground)]">No nights logged</div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Urges Defeated</div>
-          <div id="kpiUrges" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
-          <div class="text-xs text-[var(--muted-foreground)]">Waves + CBT</div>
-        </div>
-        <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Picks Dodged</div>
-          <div id="kpiPicks" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
-          <div class="text-xs text-[var(--muted-foreground)]">During cleanup</div>
-        </div>
-      </div>
-
-      <!-- Weight Trajectory & 7-Day Moving Average -->
-      <div class="surface-card rounded-xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-semibold text-[var(--foreground)]">Measurable Weight Loss &amp; 7-Day Trend</h3>
-            <p class="text-xs text-[var(--muted-foreground)]">Track morning weigh-ins. Focus on the smooth trend line — ignore daily water noise.</p>
-          </div>
-          <div id="weightDeltaBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md surface-subtle text-[var(--foreground)]">No weigh-ins yet</div>
-        </div>
-
-        <div class="w-full rounded-lg surface-subtle p-2">
-          <canvas id="weightChartCanvas" class="w-full h-44 block"></canvas>
-        </div>
-
-        <form onsubmit="addWeightEntry(event)" class="flex flex-wrap gap-2">
-          <input id="weightInput" type="number" step="0.1" min="60" max="600" placeholder="Morning weight (lbs)" class="flex-1 min-w-[140px] text-xs px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
-          <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-            Log Weight
-          </button>
-        </form>
-        <p id="weightProjectionNote" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
-      </div>
 
       <!-- 28-Day "Don't Break the Chain" Heatmap -->
       <div class="surface-card rounded-xl p-4 space-y-3">
@@ -791,13 +716,60 @@
         </div>
       </div>
 
+      <!-- Measurable Weight Loss & Banked Energy KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Win streak</div>
+          <div id="kpiStreak" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0d</div>
+          <div id="kpiBestStreak" class="text-xs text-[var(--muted-foreground)]">Best: 0d</div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Retainers in, last 7</div>
+          <div id="kpiLbsBanked" class="text-lg font-semibold tabular-nums text-[var(--success)] mt-0.5">0 of 7</div>
+          <div id="kpiKcalTotal" class="text-xs text-[var(--muted-foreground)]"></div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Cravings passed</div>
+          <div id="kpiUrges" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Ridden out or caught</div>
+        </div>
+        <div class="surface-card rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Bites passed up</div>
+          <div id="kpiPicks" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Cleanup and away</div>
+        </div>
+      </div>
+
+      <!-- Weight Trajectory & 7-Day Moving Average -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Weight</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Watch the average, not the day.</p>
+          </div>
+          <div id="weightDeltaBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md surface-subtle text-[var(--foreground)]">No weigh-ins yet</div>
+        </div>
+
+        <div id="weightChartBox" class="hidden w-full rounded-lg surface-subtle p-2">
+          <canvas id="weightChartCanvas" class="w-full h-44 block"></canvas>
+        </div>
+
+        <form onsubmit="addWeightEntry(event)" class="flex flex-wrap gap-2">
+          <input id="weightInput" type="number" step="0.1" min="60" max="600" placeholder="Morning weight (lbs)" class="flex-1 min-w-[140px] text-xs px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+            Log Weight
+          </button>
+        </form>
+        <p id="weightProjectionNote" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+
       <!-- Trigger Intelligence -->
       <div class="surface-card rounded-xl p-4 space-y-3">
         <div>
-          <h3 class="text-sm font-semibold text-[var(--foreground)]">Your Trigger Profile</h3>
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">What sets it off</h3>
           <p class="text-xs text-[var(--muted-foreground)]">Counted when you name what set off an urge or a slip.</p>
         </div>
-        <div id="triggerBars" class="space-y-2.5"></div>
+        <div id="triggerBars" class="text-xs text-[var(--muted-foreground)] space-y-2.5"></div>
       </div>
 
     </section>
@@ -808,46 +780,47 @@
       <!-- Future-Self Anchor & Goal Editor -->
       <div id="eftEditor" class="surface-card rounded-xl p-4 space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-[var(--foreground)]">Customize Your Future-Self Anchor &amp; Goal</h2>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Why I do this</h2>
           <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Episodic Future Thinking works best when the future scene is <em>specific, dated, and sensory</em> — not vague.
+            One or two sentences you'd want to hear at 8 PM.
           </p>
         </div>
         <div class="space-y-2.5">
           <div>
-            <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Vivid Future-Self Scene</label>
+            <label class="block text-xs font-medium text-[var(--foreground)] mb-1">In your words</label>
             <textarea id="inputEftText" rows="3" class="w-full text-xs p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] leading-relaxed"></textarea>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Weight (lbs)</label>
+              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Goal weight (lbs)</label>
               <input id="inputGoalWeight" type="number" step="0.5" placeholder="Your goal" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Date</label>
+              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Goal date (optional)</label>
               <input id="inputGoalDate" type="date" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
             </div>
           <button type="button" onclick="saveSettings()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-            Save Anchor &amp; Targets
+            Save
           </button>
         </div>
       </div>
 
       <!-- Family Household Playbook -->
-      <div class="surface-card rounded-xl p-4 space-y-3">
+      <details class="surface-card rounded-xl p-4">
+          <summary class="text-sm font-semibold text-[var(--foreground)] cursor-pointer">Kitchen and family tips</summary>
+          <div class="space-y-3 pt-2">
         <div>
-          <h3 class="text-sm font-semibold text-[var(--foreground)]">Family &amp; Partner Household Protocol</h3>
           <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Designed for real homes where you can't ban snacks from the house.</p>
         </div>
         <div class="space-y-2 text-xs leading-relaxed">
           <div class="p-3 rounded-lg surface-subtle">
             <div class="font-semibold text-[var(--foreground)]">1. The Opaque Container Sweep</div>
-            <div class="text-[var(--muted-foreground)] mt-0.5">Visual cues fire dopamine before conscious thought. Pack leftovers into solid/opaque containers or foil immediately — out of sight cuts autopilot grabs in half.</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">Pack leftovers into solid/opaque containers or foil immediately. Out of sight helps.</div>
           </div>
           <div class="p-3 rounded-lg surface-subtle">
             <div class="font-semibold text-[var(--foreground)]">2. The "Mint Before Scrape" Rule</div>
-            <div class="text-[var(--muted-foreground)] mt-0.5">Pop a strong peppermint or brush teeth <em>before</em> clearing the table. Menthol activates TRPM8 cold receptors and makes savory leftovers taste metallic and unappealing.</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">Pop a strong peppermint or brush teeth <em>before</em> clearing the table. Leftovers taste wrong after mint.</div>
           </div>
           <div class="p-3 rounded-lg surface-subtle">
             <div class="font-semibold text-[var(--foreground)]">3. Couch Hands-Busy Station</div>
@@ -858,19 +831,20 @@
             <div class="text-[var(--muted-foreground)] mt-0.5">"I'm running a 30-day experiment where I close the kitchen right after dinner. Please keep enjoying your evening snacks — just don't offer me a bite, because my brain loves a shortcut!"</div>
           </div>
         </div>
-      </div>
+      </div></details>
 
       <!-- The Behavioral Science Cheat Sheet -->
-      <div class="surface-card rounded-xl p-4 space-y-3">
-        <h3 class="text-sm font-semibold text-[var(--foreground)]">Why Every Tool Here Works (The Science)</h3>
+      <details class="surface-card rounded-xl p-4">
+          <summary class="text-sm font-semibold text-[var(--foreground)] cursor-pointer">Why these tools</summary>
+          <div class="space-y-3 pt-2">
         <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
-          <p><strong class="text-[var(--foreground)]">Episodic Future Thinking (EFT):</strong> Brain imaging shows impulsive eating happens because we treat "Future Self" like a stranger. Vividly picturing a dated future scene shifts control from the limbic striatum back to the prefrontal cortex, directly countering immediate gratification.</p>
-          <p><strong class="text-[var(--foreground)]">Elaborated Intrusion Theory (60s Scrambler):</strong> Cravings become unbearable when we mentally <em>picture</em> the food. Brief visuospatial tasks compete for the same working memory channel and measurably drop craving intensity.</p>
-          <p><strong class="text-[var(--foreground)]">Urge Surfing (Smoking Cessation):</strong> An acute craving wave rises, crests around 3–5 minutes, and subsides by 10 minutes if unrewarded. Watching it pass rewires extinction learning.</p>
+          <p><strong class="text-[var(--foreground)]">Episodic Future Thinking (EFT):</strong> Picturing a specific future moment can make a reward later feel more real than the one in front of you.</p>
+          <p><strong class="text-[var(--foreground)]">Match the pairs:</strong> Cravings become unbearable when we mentally <em>picture</em> the food. Brief visuospatial tasks compete for the same working memory channel and can take the edge off.</p>
+          <p><strong class="text-[var(--foreground)]">Urge Surfing (Smoking Cessation):</strong> Cravings tend to rise and fade on their own. Watching one pass is practice for the next.</p>
           <p><strong class="text-[var(--foreground)]">Abstinence Violation Prevention (logging a slip):</strong> One unplanned bite doesn't ruin weight loss — the <em>"I blew it, might as well binge"</em> spiral does. Logging a slip and immediately relocking the kitchen protects the rest of the night.</p>
-          <p><strong class="text-[var(--foreground)]">Delayed Permission (Tomorrow List):</strong> Strict prohibition sparks psychological reactance. Moving a craving to tomorrow at lunch calms the scarcity alarm immediately.</p>
+          <p><strong class="text-[var(--foreground)]">Save it for tomorrow:</strong> Strict prohibition sparks psychological reactance. Moving a craving to tomorrow at lunch calms the scarcity alarm immediately.</p>
         </div>
-      </div>
+      </div></details>
 
       <!-- Data & Demo Controls -->
       <div class="surface-card rounded-xl p-4 space-y-3">
@@ -897,12 +871,11 @@
   </div>
 
   <!-- SLIP RESET MODAL (Abstinence Violation Effect Prevention) -->
-  <div id="slipModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/50">
+  <div id="slipModal" role="dialog" aria-modal="true" aria-label="Log what you ate" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/50">
     <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 animate-pop">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">Damage Control Protocol</span>
-          <h3 class="text-base font-semibold text-[var(--foreground)] mt-0.5">A few bites isn't the night</h3>
+                    <h3 class="text-base font-semibold text-[var(--foreground)] mt-0.5">A few bites isn't the night</h3>
         </div>
         <button type="button" onclick="closeSlipModal()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">Close</button>
       </div>
@@ -921,9 +894,9 @@
   <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--card)] border-t border-[var(--border)]">
     <div class="max-w-xl mx-auto px-3 py-2 grid grid-cols-4 gap-1.5">
       <button id="nav-tonight" onclick="switchTab('tonight')" class="tab-btn active py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Tonight</button>
-      <button id="nav-urge" onclick="switchTab('urge')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Urge Lab</button>
+      <button id="nav-urge" onclick="switchTab('urge')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Cravings</button>
       <button id="nav-progress" onclick="switchTab('progress')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Progress</button>
-      <button id="nav-playbook" onclick="switchTab('playbook')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Playbook</button>
+      <button id="nav-playbook" onclick="switchTab('playbook')" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-center cursor-pointer">Settings</button>
     </div>
   </nav>
 
@@ -978,7 +951,8 @@
         decompression: 0,
         boredom: 0,
         solo: 0,
-        event: 0
+        event: 0,
+        social: 0
       }
     };
 
@@ -989,7 +963,8 @@
       { key: 'event', label: 'After an event or guests' },
       { key: 'autopilot', label: 'Kitchen autopilot' },
       { key: 'texture', label: 'Sweet / crunchy craving' },
-      { key: 'waste', label: 'Hating waste' }
+      { key: 'waste', label: 'Hating waste' },
+      { key: 'social', label: 'Others were eating' }
     ];
     const isObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
@@ -1045,15 +1020,6 @@
     let state = loadState();
 
     // ==================== CONSTANTS & CONTENT ====================
-    const RANKS = [
-      { level: 1, title: 'Table Pusher', minXp: 0 },
-      { level: 2, title: 'Cleanup Ninja', minXp: 200 },
-      { level: 3, title: 'Urge Surfer', minXp: 500 },
-      { level: 4, title: 'Craving Slayer', minXp: 950 },
-      { level: 5, title: 'Delay Master', minXp: 1550 },
-      { level: 6, title: 'Iron Cutoff', minXp: 2400 }
-    ];
-
     const WASTE_REFRAMES = [
       "Your body is not a compost bin. The food is already 'spent' the moment you're full — the only choice is whether it goes in the trash or onto your waistline.",
       "Paying for leftovers twice: once at the grocery store, and a second time by delaying your weight-loss goal by another day. Scrape it and move on.",
@@ -1069,16 +1035,16 @@
         trigger: 'autopilot',
         pitch: '"I already gave in to a treat earlier — today is shot anyway."',
         trap: 'Baseline Reset (Not All-or-Nothing)',
-        reframe: "That treat was just baseline — what you'd have eaten without this app. Zero guilt. Skipping the NEXT kitchen walk-through still erases 1.5 miles of work when you get home.",
-        move: 'Switch to Away mode, walk past the next tray, and bank a quick pass.'
+        reframe: "That treat was just baseline — what you'd have eaten without this app. Zero guilt. The next walk through the kitchen is a new decision.",
+        move: 'Switch to Away mode, walk past the next tray, and tap it.'
       },
       {
         id: 'holiday-travel',
         trigger: 'decompression',
         pitch: '"I\'m visiting family for the holidays — I\'ll just deal with it Saturday."',
         trap: 'Compound Discounting Trap',
-        reframe: "You don't need perfection this week. Passing on just 2–3 mindless grabs a day erases 15+ miles of extra work next week while still enjoying the treats you actually care about.",
-        move: 'Save your yes for the ONE treat you truly want today, and collect miles on every mindless grab.'
+        reframe: "You don't need perfection this week. Pass on two or three mindless grabs a day and still enjoy the treats you actually care about.",
+        move: 'Save your yes for the ONE treat you truly want today, and pass on the mindless grabs.'
       },
       {
         id: 'waste',
@@ -1094,7 +1060,7 @@
         pitch: '"I had a long, stressful day — I deserve a treat on the couch."',
         trap: 'Moral Licensing & Fake Reward',
         reframe: 'Tiredness wants real rest, not a 9 PM blood-sugar spike followed by frustration tomorrow morning. Real self-care protects your bigger goal.',
-        move: 'Run 3 cycles of the Physiological Sigh in Urge Wave and pour a hot spiced herbal tea or cold sparkling water in a nice glass.'
+        move: 'Do three rounds of Breathe under Cravings and pour a hot spiced herbal tea or cold sparkling water in a nice glass.'
       },
       {
         id: 'texture',
@@ -1102,7 +1068,7 @@
         pitch: '"I\'m not hungry, I just really want something sweet or crunchy."',
         trap: 'Sensory-Specific Craving',
         reframe: 'That is a mouth-texture itch, not an energy deficit. Your stomach is already fed — your brain is just fishing for a 15-second dopamine hit.',
-        move: 'Switch to a zero-cal texture decoy (ice chips, sparkling water with lime, cinnamon/peppermint tea) and play 60s of the Craving Scrambler.'
+        move: 'Switch to a zero-cal texture decoy (ice chips, sparkling water with lime, cinnamon/peppermint tea) and match pairs for 60 seconds.'
       },
       {
         id: 'family',
@@ -1110,7 +1076,7 @@
         pitch: '"My partner / family is snacking right here — why can\'t I?"',
         trap: 'Social Cue Contagion',
         reframe: "You're not deprived; you're running a deliberate upgrade toward a harder goal they aren't playing right now. Their bowl doesn't own your night.",
-        move: 'Put a tall zero-cal drink in your dominant hand, lean back, and read your Future-Self Anchor once.'
+        move: 'Put a tall zero-cal drink in your dominant hand, lean back, and read why you do this once.'
       },
       {
         id: 'onebite',
@@ -1118,7 +1084,7 @@
         pitch: '"Just one tiny handful won\'t hurt anything."',
         trap: 'The Cue Reactivation Trap',
         reframe: 'In smoking cessation, "just one puff" reactivates the craving loop immediately. Zero bites is actually way easier to defend than "just a few."',
-        move: 'Park that exact snack on the Tomorrow List for lunch and step out of the kitchen for 3 minutes.'
+        move: 'Save that exact snack for tomorrow\'s lunch and step out of the kitchen for 3 minutes.'
       },
       {
         id: 'ruined',
@@ -1138,7 +1104,7 @@
       },
       sweet: {
         title: 'Sweet Craving Decoys',
-        text: '• Cinnamon-apple, vanilla rooibos, or peppermint herbal tea (naturally sweet aroma without sugar).\n• Brush teeth with mint toothpaste — resets sweet receptors instantly.\n• Park the exact sweet item on your Tomorrow List for after lunch.'
+        text: '• Cinnamon-apple, vanilla rooibos, or peppermint herbal tea (naturally sweet aroma without sugar).\n• Brush teeth with mint toothpaste — resets sweet receptors instantly.\n• Park the exact sweet item for tomorrow, after lunch.'
       },
       salty: {
         title: 'Salty / Savory Decoys',
@@ -1146,7 +1112,7 @@
       },
       comfort: {
         title: 'Warm / Decompression Decoys',
-        text: '• Hold a warm mug of chamomile or ginger tea with both hands while watching TV.\n• Dim the lights, grab a blanket, and do 3 Physiological Sighs to shift into nervous-system rest.\n• Occupy your hands (sketch, stretch, fold laundry, or 60s Craving Scrambler).'
+        text: '• Hold a warm mug of chamomile or ginger tea with both hands while watching TV.\n• Dim the lights, grab a blanket, and do three slow breaths to shift into nervous-system rest.\n• Occupy your hands (sketch, stretch, fold laundry, or match pairs).'
       }
     };
 
@@ -1161,32 +1127,10 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function getRankInfo(xp) {
-      let current = RANKS[0];
-      let next = RANKS[1];
-      for (let i = 0; i < RANKS.length; i++) {
-        if (xp >= RANKS[i].minXp) {
-          current = RANKS[i];
-          next = RANKS[i + 1] || null;
-        }
-      }
-      const pct = next
-        ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100))
-        : 100;
-      return { current, next, pct };
-    }
-
     function addXp(amount, reason) {
-      const prevLevel = getRankInfo(state.xp).current.level;
       state.xp += amount;
-      const nextLevel = getRankInfo(state.xp).current.level;
       saveState();
-      if (nextLevel > prevLevel) {
-        const r = getRankInfo(state.xp).current;
-        showToast(`Level Up! You're now Lvl ${r.level} · ${r.title}`, `+${amount} XP`);
-      } else {
-        showToast(reason, `+${amount} XP`);
-      }
+      showToast(reason);
       renderAll();
     }
 
@@ -1422,15 +1366,15 @@
       const pct = waveElapsed / WAVE_TOTAL_SEC;
       const phaseEl = document.getElementById('wavePhaseText');
       if (waveElapsed === 0) {
-        phaseEl.textContent = 'Cravings peak around minute 3–4, then naturally collapse.';
+        phaseEl.textContent = 'Most cravings rise, crest and fade. You only have to watch.';
       } else if (pct < 0.25) {
-        phaseEl.textContent = 'Phase 1 · Rising — Notice the urge without obeying it.';
+        phaseEl.textContent = 'Rising. Notice it without obeying it.';
       } else if (pct < 0.45) {
-        phaseEl.textContent = 'Phase 2 · Peak Crest — Hold steady. This is the hardest 90 seconds.';
+        phaseEl.textContent = 'Cresting. Hold steady, this is the hard part.';
       } else if (pct < 0.78) {
-        phaseEl.textContent = 'Phase 3 · Breaking — The neurochemical wave is dropping now.';
+        phaseEl.textContent = 'Breaking. Let it go by.';
       } else {
-        phaseEl.textContent = 'Phase 4 · Easing off. Did it pass?';
+        phaseEl.textContent = 'Easing off. Did it pass?';
       }
       drawUrgeWave();
     }
@@ -1472,9 +1416,9 @@
       ctx.textAlign = 'left';
       ctx.fillText('0m', padL, h - 6);
       ctx.textAlign = 'center';
-      ctx.fillText('Peak ~3.5m', padL + plotW * 0.34, h - 6);
+      ctx.fillText('Crest', padL + plotW * 0.34, h - 6);
       ctx.textAlign = 'right';
-      ctx.fillText('10m Calm', w - padR, h - 6);
+      ctx.fillText('10m', w - padR, h - 6);
 
       // Draw full curve outline
       const progress = Math.min(1, waveElapsed / WAVE_TOTAL_SEC);
@@ -1562,8 +1506,8 @@
           breathRunning = false;
           btn.textContent = 'Start';
           orb.style.transform = 'scale(1)';
-          cue.textContent = '3 Cycles Complete — Nervous system shifted';
-          sub.textContent = 'Notice your shoulders drop. That was stress, not hunger.';
+          cue.textContent = 'Three rounds done';
+          sub.textContent = 'Check in. Still want it?';
           return;
         }
         cue.textContent = `Cycle ${breathCycle}/3 · Inhale through nose`;
@@ -1651,7 +1595,7 @@
         if (scramblerTime <= 0) {
           clearInterval(scramblerInterval);
           scramblerRunning = false;
-          document.getElementById('scramblerStatus').textContent = `Complete! ${totalPairs} pairs matched — food imagery disrupted.`;
+          document.getElementById('scramblerStatus').textContent = `Complete! ${totalPairs} pairs matched — nicely done.`;
           state.totalUrgesDefeated += 1;
           addXp(40, `60s Scramble complete! ${totalPairs} pairs cleared.`);
         }
@@ -1707,7 +1651,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'p-3 rounded-xl surface-subtle text-left hover:opacity-90 transition cursor-pointer flex items-center justify-between gap-2';
-        btn.innerHTML = `<span class="text-xs font-medium text-[var(--foreground)]">${p.pitch}</span><span class="text-xs text-[var(--link)] shrink-0">Decode →</span>`;
+        btn.innerHTML = `<span class="text-xs font-medium text-[var(--foreground)]">${p.pitch}</span><span class="text-xs text-[var(--link)] shrink-0">→</span>`;
         btn.onclick = () => selectCbtPitch(p);
         list.appendChild(btn);
       });
@@ -1793,7 +1737,7 @@
         ctx.textAlign = 'center';
         ctx.fillText('Log your first morning weigh-in below to see your trend line', w / 2, h / 2 - 6);
         ctx.font = '12px system-ui, sans-serif';
-        ctx.fillText('(Or load 14-day sample data in Playbook to preview)', w / 2, h / 2 + 16);
+        ctx.fillText('', w / 2, h / 2 + 16);
         return;
       }
 
@@ -1890,7 +1834,7 @@
 
       saveState();
       renderAll();
-      showToast('Future-Self Anchor & targets saved!', '');
+      showToast('Saved.', '');
     }
 
     function exportData() {
@@ -1949,7 +1893,6 @@
     }
 
     function logGauntletPass(kcal, xp, label) {
-      const miles = (kcal / 100).toFixed(1);
       const entry = {
         id: Date.now(),
         date: eveningKey(),
@@ -1966,7 +1909,7 @@
       const tKey = trigMap[activeGauntletTagKey] || 'autopilot';
       state.triggers[tKey] = (state.triggers[tKey] || 0) + 1;
       saveState();
-      addXp(xp, `-${miles} mi erased! (${activeGauntletTagLabel})`);
+      addXp(xp, 'Passed it up.');
     }
 
     function undoLastGauntletPass() {
@@ -1993,7 +1936,6 @@
 
     // ==================== MAIN RENDER ====================
     function renderAll() {
-      const rank = getRankInfo(state.xp);
       const tonight = eveningKey();
       const outcome = state.history[tonight];
       const streaks = computeStreaks();
@@ -2004,7 +1946,7 @@
       const isGauntlet = state.appMode === 'gauntlet';
 
       // Header
-      document.getElementById('rankSubtitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title} · ${state.xp} XP`;
+      document.getElementById('rankSubtitle').textContent = new Date(tonight + 'T12:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
       document.getElementById('headerStreak').textContent = `${streaks.current} ${streaks.current === 1 ? 'night' : 'nights'}`;
       document.getElementById('headerLbs').textContent = `${weekWins} of 7`;
 
@@ -2046,17 +1988,13 @@
 
       // Gauntlet vs Home Cutoff panels
       document.getElementById('gauntletPanel').classList.toggle('hidden', !isGauntlet);
-      document.getElementById('cleanupPanel').classList.toggle('hidden', isGauntlet);
+      document.getElementById('cleanupPanel').classList.toggle('hidden', isGauntlet || Boolean(outcome));
 
       // Render Gauntlet Trip Stats & Recent Feed
       const today = eveningKey();
-      const tripKcal = state.gauntletPasses.reduce((sum, p) => sum + (p.kcal || 0), 0);
-      const tripMiles = tripKcal / 100;
       const todayPasses = state.gauntletPasses.filter(p => p.date === today).length;
-      document.getElementById('gauntletMilesHero').textContent = `${tripMiles.toFixed(1)} mi`;
-      document.getElementById('gauntletTodayCount').textContent = `${todayPasses} ${todayPasses === 1 ? 'pass' : 'passes'}`;
+      document.getElementById('gauntletMilesHero').textContent = String(todayPasses);
       document.getElementById('gauntletTripCount').textContent = `${state.gauntletPasses.length} ${state.gauntletPasses.length === 1 ? 'pass' : 'passes'}`;
-      document.getElementById('gauntletTripKcal').textContent = `${tripKcal.toLocaleString()} kcal`;
       document.getElementById('gauntletUndoBtn').classList.toggle('hidden', state.gauntletPasses.length === 0);
 
       const gList = document.getElementById('gauntletLogList');
@@ -2064,7 +2002,7 @@
       if (!state.gauntletPasses.length) {
         const emptyLi = document.createElement('li');
         emptyLi.className = 'text-xs text-[var(--muted-foreground)] py-1';
-        emptyLi.textContent = 'Walked past something tempting? Tap a button above to bank your first mile.';
+        emptyLi.textContent = 'Walked past something tempting? Tap a button above.';
         gList.appendChild(emptyLi);
       } else {
         state.gauntletPasses.slice(0, 6).forEach(p => {
@@ -2081,19 +2019,7 @@
           left.appendChild(line1);
           left.appendChild(line2);
 
-          const right = document.createElement('div');
-          right.className = 'text-right shrink-0';
-          const mEl = document.createElement('div');
-          mEl.className = 'font-semibold tabular-nums text-[var(--success)]';
-          mEl.textContent = `-${((p.kcal || 0) / 100).toFixed(1)} mi`;
-          const kEl = document.createElement('div');
-          kEl.className = 'text-[var(--muted-foreground)] tabular-nums';
-          kEl.textContent = `+${p.kcal} kcal`;
-          right.appendChild(mEl);
-          right.appendChild(kEl);
-
           li.appendChild(left);
-          li.appendChild(right);
           gList.appendChild(li);
         });
       }
@@ -2118,7 +2044,7 @@
       const tList = document.getElementById('tomorrowList');
       tList.innerHTML = '';
       if (!state.tomorrowList.length) {
-        tList.innerHTML = `<li class="text-xs text-[var(--muted-foreground)] py-1">No cravings parked yet. Use this whenever a snack feels "urgent."</li>`;
+        tList.innerHTML = `<li class="text-xs text-[var(--muted-foreground)] py-1">Nothing saved.</li>`;
       } else {
         state.tomorrowList.forEach(item => {
           const li = document.createElement('li');
@@ -2157,15 +2083,8 @@
       }
 
       // Progress Tab
-      document.getElementById('progRankTitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title}`;
-      document.getElementById('progXpText').textContent = `${state.xp} XP`;
-      document.getElementById('progNextLevel').textContent = rank.next
-        ? `${rank.next.minXp - state.xp} XP to Lvl ${rank.next.level} (${rank.next.title})`
-        : 'Max Rank Achieved';
-      document.getElementById('progXpBar').style.width = `${rank.pct}%`;
-
-      document.getElementById('kpiStreak').textContent = `${streaks.current}d`;
-      document.getElementById('kpiBestStreak').textContent = `Best: ${streaks.best}d`;
+      document.getElementById('kpiStreak').textContent = `${streaks.current} ${streaks.current === 1 ? 'night' : 'nights'}`;
+      document.getElementById('kpiBestStreak').textContent = `Best: ${streaks.best}`;
       document.getElementById('kpiLbsBanked').textContent = `${weekWins} of 7`;
       document.getElementById('kpiKcalTotal').textContent = `${weekClean} with no grazing`;
       document.getElementById('kpiUrges').textContent = String(state.totalUrgesDefeated);
@@ -2173,6 +2092,7 @@
 
       // Weight delta badge & projection
       const wBadge = document.getElementById('weightDeltaBadge');
+      document.getElementById('weightChartBox').classList.toggle('hidden', state.weights.length < 2);
       const wNote = document.getElementById('weightProjectionNote');
       if (state.weights.length >= 2) {
         const first = state.weights[0].lbs;
@@ -2188,6 +2108,17 @@
       wNote.textContent = avg7 ? `Average of your last ${state.weights.length === 1 ? 'weigh-in' : Math.min(7, state.weights.length) + ' weigh-ins'}: ${avg7.toFixed(1)} lbs. That's the number to watch.` : '';
 
       // 28-Day Chain
+      const strip = document.getElementById('weekStrip');
+      strip.innerHTML = '';
+      for (let i = 6; i >= 0; i--) {
+        const k = eveningKey(-i);
+        const d = document.createElement('span');
+        d.className = `${state.history[k] || ''} ${i === 0 ? 'now' : ''}`;
+        d.appendChild(document.createElement('i'));
+        d.append(new Date(k + 'T12:00').toLocaleDateString([], { weekday: 'narrow' }));
+        strip.appendChild(d);
+      }
+
       const chainGrid = document.getElementById('chainGrid');
       chainGrid.innerHTML = '';
       for (let i = 27; i >= 0; i--) {
@@ -2236,7 +2167,8 @@
       const totalTrig = Object.values(state.triggers).reduce((a, b) => a + b, 0) || 1;
       const trigEl = document.getElementById('triggerBars');
       trigEl.innerHTML = '';
-      triggerLabels.forEach(t => {
+      if (!Object.values(state.triggers).some(Boolean)) trigEl.textContent = 'Nothing yet. This fills in as you log cravings.';
+      triggerLabels.filter(t => state.triggers[t.key]).sort((a, b) => state.triggers[b.key] - state.triggers[a.key]).forEach(t => {
         const count = state.triggers[t.key] || 0;
         const pct = Math.round((count / totalTrig) * 100);
         const row = document.createElement('div');
