@@ -287,7 +287,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)] truncate">Kitchen Closed</h1>
-          <span id="phaseBadge" class="text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap">Dinner Open</span>
+          <span id="phaseBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap">Kitchen Open</span>
         </div>
         <p id="rankSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Lvl 1 · Table Pusher · 0 XP</p>
       </div>
@@ -298,8 +298,8 @@
         </div>
         <div class="h-8 w-px bg-[var(--border)]"></div>
         <div class="text-right">
-          <div class="text-xs text-[var(--muted-foreground)] leading-tight">Banked</div>
-          <div id="headerLbs" class="text-sm font-semibold tabular-nums text-[var(--success)]">0.00 lb</div>
+          <div class="text-xs text-[var(--muted-foreground)] leading-tight">Last 7</div>
+          <div id="headerLbs" class="text-sm font-semibold tabular-nums text-[var(--success)]">0 of 7</div>
         </div>
       </div>
     </header>
@@ -313,13 +313,44 @@
     <!-- ==================== TAB 1: TONIGHT ==================== -->
     <section id="tab-tonight" class="space-y-4">
 
+      <!-- LAST NIGHT CATCH-UP (shown before 5 PM when last night is blank) -->
+      <div id="lastNightCard" class="hidden surface-card rounded-xl p-4 space-y-2.5">
+        <h2 class="text-base font-semibold text-[var(--foreground)]">How did last night end?</h2>
+        <button type="button" onclick="logNight('closed', eveningKey(-1))" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Retainers in, no grazing</button>
+        <button type="button" onclick="logNight('recovered', eveningKey(-1))" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Retainers in, after a few bites</button>
+        <button type="button" onclick="logNight('late', eveningKey(-1))" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Not until bed</button>
+      </div>
+
+      <!-- RETAINER LOCK: the one thing that decides the night -->
+      <div id="lockOpen" class="surface-card rounded-xl p-4 sm:p-5 space-y-2.5">
+        <h2 class="text-lg font-semibold text-[var(--foreground)]">Retainers in, kitchen closed.</h2>
+        <p id="lockHint" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+        <button id="lockCleanBtn" type="button" onclick="logNight('closed')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Retainers in, no grazing</button>
+        <button id="lockBitesBtn" type="button" onclick="logNight('recovered')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Retainers in, after a few bites</button>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="logNight('late')" class="text-xs text-[var(--muted-foreground)] underline underline-offset-2 cursor-pointer py-2">Not until bed</button>
+          <button type="button" onclick="launchUrgeBossFight()" class="text-xs font-semibold text-[var(--link)] cursor-pointer py-2">Craving right now? →</button>
+        </div>
+      </div>
+      <div id="lockDone" class="hidden surface-card rounded-xl p-4 sm:p-5 space-y-2.5">
+        <div id="lockDoneLabel" class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]"></div>
+        <h2 id="lockDoneTitle" class="text-lg font-semibold text-[var(--foreground)]"></h2>
+        <p id="lockDoneText" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+        <button type="button" onclick="launchUrgeBossFight()" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">Craving? Ride it out</button>
+        <button type="button" onclick="switchTab('urge'); selectUrgeMode('cbt')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Catch the excuse</button>
+        <div class="flex items-center justify-between gap-2">
+          <button id="lockSlipBtn" type="button" onclick="openSlipModal()" class="text-xs text-[var(--muted-foreground)] underline underline-offset-2 cursor-pointer py-2">I ate something</button>
+          <button type="button" onclick="clearNight()" class="text-xs text-[var(--muted-foreground)] underline underline-offset-2 cursor-pointer py-2">Change tonight's entry</button>
+        </div>
+      </div>
+
       <!-- Mode Switcher: Home Cutoff vs Gauntlet (Away / Travel) -->
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl surface-card">
         <button id="modeBtn-home" type="button" onclick="setAppMode('home')" class="py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
-          Home Cutoff
+          At home
         </button>
         <button id="modeBtn-gauntlet" type="button" onclick="setAppMode('gauntlet')" class="py-2 px-2.5 rounded-lg text-xs font-semibold cursor-pointer text-[var(--muted-foreground)]">
-          Gauntlet · Away
+          Away
         </button>
       </div>
 
@@ -430,86 +461,31 @@
       <!-- Episodic Future Thinking (EFT) Anchor Card -->
       <div class="surface-card rounded-xl p-3.5 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Future-Self Anchor (EFT)</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Why I do this</span>
           <button onclick="switchTab('playbook'); setTimeout(()=>document.getElementById('eftEditor').scrollIntoView({behavior:'smooth'}),80)" class="text-xs text-[var(--link)] hover:underline">Edit</button>
         </div>
         <p id="eftDisplayText" class="text-sm leading-relaxed text-[var(--foreground)]"></p>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
           <span id="eftMetaLeft">Goal: Lose measurable weight</span>
-          <span id="eftMetaRight" class="font-medium tabular-nums text-[var(--foreground)]">Tonight saves ~350 kcal</span>
+          <span id="eftMetaRight" class="font-medium tabular-nums text-[var(--foreground)]"></span>
         </div>
       </div>
 
-      <!-- PHASE 1: DINNER OPEN (Push Back Ritual) -->
-      <div id="phase-open" class="surface-card rounded-xl p-4 sm:p-5 space-y-4">
-        <div class="space-y-1">
-          <h2 class="text-base font-semibold text-[var(--foreground)]">Ready to push back from the table?</h2>
-          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-            Lock your palate <em>before</em> touching dirty dishes. Breaking the oral-sensory cue kills cleanup autopilot before it starts.
-          </p>
-        </div>
-
-        <!-- 3-Step Pre-Close Checklist -->
-        <div class="space-y-2">
-          <label class="flex items-start gap-2.5 p-2.5 rounded-lg surface-subtle cursor-pointer">
-            <input type="checkbox" id="chkPalate" class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" onchange="updateCloseReady()" />
-            <div class="text-xs leading-snug">
-              <div class="font-medium text-[var(--foreground)]">1. Seal the palate</div>
-              <div class="text-[var(--muted-foreground)]">Strong mint, xylitol gum, brushed teeth, or bold tea — makes leftovers taste wrong.</div>
-            </div>
-          </label>
-          <label class="flex items-start gap-2.5 p-2.5 rounded-lg surface-subtle cursor-pointer">
-            <input type="checkbox" id="chkHands" class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" onchange="updateCloseReady()" />
-            <div class="text-xs leading-snug">
-              <div class="font-medium text-[var(--foreground)]">2. Arm your cleanup rule</div>
-              <div class="text-[var(--muted-foreground)]">Leftovers go straight into opaque containers or the bin — never via your mouth.</div>
-            </div>
-          </label>
-          <div class="p-2.5 rounded-lg surface-subtle space-y-1.5">
-            <div class="text-xs font-medium text-[var(--foreground)]">3. Tonight's If-Then Shield (Implementation Intention)</div>
-            <select id="ifThenSelect" class="w-full text-xs rounded-md px-2.5 py-2 bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+      <!-- CLEANUP TOOLS (home) -->
+      <details id="cleanupPanel" class="surface-card rounded-xl p-4">
+        <summary class="text-sm font-semibold text-[var(--foreground)] cursor-pointer">Cleaning up the kitchen?</summary>
+        <div class="space-y-3 pt-2">
+          <div class="space-y-1.5">
+            <div class="text-xs font-medium text-[var(--foreground)]">Tonight's if-then plan</div>
+            <select id="ifThenSelect" onchange="saveIfThen()" aria-label="Tonight's if-then plan" class="w-full text-xs rounded-md px-2.5 py-2 bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="tv">IF I sit down to dinner at the TV, THEN I stand up and put retainers in right after the last bite.</option>
+              <option value="guests">IF I get home or guests leave, THEN retainers go in before I sit down.</option>
               <option value="scrape">IF I see leftover bites while clearing plates, THEN I scrape them straight into the bin/container.</option>
               <option value="cup">IF my hand reaches for food on the counter, THEN I pick up my tea/water glass instead.</option>
               <option value="family">IF family pulls out evening snacks on the couch, THEN I open the Urge Lab for 60 seconds.</option>
               <option value="tomorrow">IF a craving feels urgent, THEN I park it on the Tomorrow List for lunch.</option>
             </select>
           </div>
-        </div>
-
-        <!-- Tactile Hold-to-Close Button -->
-        <div class="pt-1 flex flex-col items-center space-y-2">
-          <button
-            id="holdCloseBtn"
-            type="button"
-            class="relative w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm flex items-center justify-center gap-3 select-none active:scale-[0.99] transition-transform cursor-pointer"
-          >
-            <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity="0.28" stroke-width="3"></circle>
-              <circle id="holdRing" class="hold-ring hold-ring-progress" cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke-linecap="round"></circle>
-            </svg>
-            <span id="holdCloseLabel">Press &amp; Hold 1.5s to Close the Kitchen</span>
-          </button>
-          <button type="button" onclick="triggerCloseKitchen()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline underline-offset-2">
-            Or tap here to close immediately
-          </button>
-        </div>
-      </div>
-
-      <!-- PHASE 2: CLEANUP DANGER ZONE -->
-      <div id="phase-cleanup" class="hidden surface-card rounded-xl p-4 sm:p-5 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">Cleanup Shield Active</div>
-            <h2 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Hands on dishes, mouth locked</h2>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="text-xs text-[var(--muted-foreground)]">Shield timer</div>
-            <div id="cleanupTimerDisplay" class="text-lg font-mono font-semibold tabular-nums text-[var(--foreground)]">15:00</div>
-          </div>
-        </div>
-
-        <div id="activeIfThenBanner" class="p-3 rounded-lg tint-warning text-xs leading-relaxed text-[var(--foreground)]"></div>
-
         <!-- Cleanup Interactive Counters -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="logResistedPick()" class="p-3 rounded-xl tint-success text-left hover:opacity-90 active:scale-[0.99] transition cursor-pointer">
@@ -518,7 +494,7 @@
               <span class="text-xs font-semibold text-[var(--success)]">+25 XP</span>
             </div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1">
-              Tonight: <strong id="cleanupResistsCount" class="text-[var(--foreground)] tabular-nums">0</strong> resisted (~<span id="cleanupKcalCount" class="tabular-nums">0</span> kcal saved)
+              Tonight: <strong id="cleanupResistsCount" class="text-[var(--foreground)] tabular-nums">0</strong> resisted
             </div>
           </button>
 
@@ -550,73 +526,8 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
-          <button type="button" onclick="enterCouchMode()" class="flex-1 py-3 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm cursor-pointer">
-            Cleanup Done → Lock Kitchen for the Night
-          </button>
-          <button type="button" onclick="openSlipModal()" class="py-3 px-3 rounded-xl surface-subtle text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
-            Took a bite?
-          </button>
         </div>
-      </div>
-
-      <!-- PHASE 3: KITCHEN CLOSED (Couch / Evening Arena) -->
-      <div id="phase-closed" class="hidden surface-card rounded-xl p-4 sm:p-5 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--success)]">Kitchen Closed</div>
-            <h2 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Evening cutoff is locked in</h2>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="text-xs text-[var(--muted-foreground)]">Closed for</div>
-            <div id="closedElapsedDisplay" class="text-lg font-mono font-semibold tabular-nums text-[var(--success)]">00:00</div>
-          </div>
-        </div>
-
-        <!-- Tonight's Live Scoreboard -->
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-2.5 rounded-lg surface-subtle">
-            <div class="text-xs text-[var(--muted-foreground)]">Picks Dodged</div>
-            <div id="closedPicks" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
-          </div>
-          <div class="p-2.5 rounded-lg surface-subtle">
-            <div class="text-xs text-[var(--muted-foreground)]">Urges Beaten</div>
-            <div id="closedUrges" class="text-base font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0</div>
-          </div>
-          <div class="p-2.5 rounded-lg surface-subtle">
-            <div class="text-xs text-[var(--muted-foreground)]">Est. Saved</div>
-            <div id="closedKcal" class="text-base font-semibold tabular-nums text-[var(--success)] mt-0.5">0 kcal</div>
-          </div>
-        </div>
-
-        <!-- Primary Action: Boss Fight Urge Button -->
-        <button type="button" onclick="launchUrgeBossFight()" class="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition-transform">
-          <span>Craving Hitting? Start Urge Boss Fight</span>
-          <span class="text-xs font-normal opacity-90 whitespace-nowrap">+50 XP →</span>
-        </button>
-
-        <!-- Secondary Quick Actions -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="switchTab('urge'); selectUrgeMode('scrambler')" class="p-3 rounded-xl surface-subtle text-left hover:opacity-90 cursor-pointer">
-            <div class="text-xs font-semibold text-[var(--foreground)]">60s Brain Scrambler</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Kill visual food imagery</div>
-          </button>
-          <button type="button" onclick="switchTab('urge'); selectUrgeMode('cbt')" class="p-3 rounded-xl surface-subtle text-left hover:opacity-90 cursor-pointer">
-            <div class="text-xs font-semibold text-[var(--foreground)]">Catch an Excuse</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">CBT Snack Salesman</div>
-          </button>
-        </div>
-
-        <!-- Morning / Bedtime Check-In & Slip Valve -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
-          <button type="button" onclick="claimNightVictory()" class="flex-1 py-2.5 px-3.5 rounded-xl tint-success text-xs font-semibold text-[var(--foreground)] hover:opacity-90 cursor-pointer">
-            I Made It to Bed / Morning — Claim Win (+100 XP)
-          </button>
-          <button type="button" onclick="openSlipModal()" class="py-2.5 px-3 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
-            Slip Reset
-          </button>
-        </div>
-      </div>
+      </details>
 
       <!-- TOMORROW LIST (Delayed Permission Parking Lot) -->
       <div class="surface-card rounded-xl p-4 space-y-3">
@@ -671,11 +582,14 @@
 
           <div class="flex flex-wrap gap-2">
             <button id="waveStartBtn" type="button" onclick="toggleUrgeWave()" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-              Start 10-Min Boss Fight
+              Start
             </button>
-            <button type="button" onclick="completeUrgeWave(true)" class="py-2.5 px-3 rounded-xl tint-success text-xs font-semibold text-[var(--foreground)] cursor-pointer">
-              Urge Passed! (+50 XP)
-            </button>
+            <button id="wavePassedBtn" type="button" onclick="finishUrge('passed')" class="hidden flex-1 py-2.5 px-3 rounded-xl tint-success text-xs font-semibold text-[var(--foreground)] cursor-pointer">It passed</button>
+            <button id="waveAteBtn" type="button" onclick="finishUrge('ate')" class="hidden py-2.5 px-3 rounded-xl surface-subtle text-xs font-semibold text-[var(--foreground)] cursor-pointer">I ate something</button>
+          </div>
+          <div id="urgeTagBox" class="hidden space-y-2">
+            <div class="text-xs font-medium text-[var(--foreground)]">What set it off?</div>
+            <div id="urgeTagList" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
 
@@ -810,14 +724,14 @@
       <!-- Measurable Weight Loss & Banked Energy KPIs -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Current Streak</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Win Streak</div>
           <div id="kpiStreak" class="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-0.5">0d</div>
           <div id="kpiBestStreak" class="text-xs text-[var(--muted-foreground)]">Best: 0d</div>
         </div>
         <div class="surface-card rounded-xl p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Fat Loss Banked</div>
-          <div id="kpiLbsBanked" class="text-lg font-semibold tabular-nums text-[var(--success)] mt-0.5">0.00 lb</div>
-          <div id="kpiKcalTotal" class="text-xs text-[var(--muted-foreground)]">0 kcal saved</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Retainers In · 7 nights</div>
+          <div id="kpiLbsBanked" class="text-lg font-semibold tabular-nums text-[var(--success)] mt-0.5">0 of 7</div>
+          <div id="kpiKcalTotal" class="text-xs text-[var(--muted-foreground)]">No nights logged</div>
         </div>
         <div class="surface-card rounded-xl p-3">
           <div class="text-xs text-[var(--muted-foreground)]">Urges Defeated</div>
@@ -856,24 +770,32 @@
 
       <!-- 28-Day "Don't Break the Chain" Heatmap -->
       <div class="surface-card rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="space-y-2">
           <div>
-            <h3 class="text-sm font-semibold text-[var(--foreground)]">28-Day Cutoff Chain</h3>
-            <p class="text-xs text-[var(--muted-foreground)]">Never miss twice. Every green block compounds your goal.</p>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Last 28 Nights</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Tap any night to fill it in or fix it. ✕ means not until bed.</p>
           </div>
           <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)] inline-block"></span>Closed</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--warning)] inline-block"></span>Recovered</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)] inline-block"></span>No grazing</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--warning)] inline-block"></span>A few bites</span>
           </div>
         </div>
+        <div id="insightText" class="text-xs text-[var(--foreground)] leading-relaxed"></div>
         <div id="chainGrid" class="grid grid-cols-7 gap-1.5"></div>
+        <div id="dayEditor" class="hidden space-y-2 pt-2">
+          <div id="dayEditorTitle" class="text-xs font-semibold text-[var(--foreground)]"></div>
+          <button type="button" onclick="editDay('closed')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Retainers in, no grazing</button>
+          <button type="button" onclick="editDay('recovered')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Retainers in, after a few bites</button>
+          <button type="button" onclick="editDay('late')" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Not until bed</button>
+          <button type="button" onclick="editDay(null)" class="text-xs text-[var(--muted-foreground)] underline underline-offset-2 cursor-pointer py-2">Clear this night</button>
+        </div>
       </div>
 
       <!-- Trigger Intelligence -->
       <div class="surface-card rounded-xl p-4 space-y-3">
         <div>
           <h3 class="text-sm font-semibold text-[var(--foreground)]">Your Trigger Profile</h3>
-          <p class="text-xs text-[var(--muted-foreground)]">Auto-logged whenever you dodge a pick, catch a thought, or log a slip.</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Counted when you name what set off an urge or a slip.</p>
         </div>
         <div id="triggerBars" class="space-y-2.5"></div>
       </div>
@@ -899,17 +821,13 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Weight (lbs)</label>
-              <input id="inputGoalWeight" type="number" step="0.5" placeholder="e.g. 175" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              <input id="inputGoalWeight" type="number" step="0.5" placeholder="Your goal" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Target Date</label>
               <input id="inputGoalDate" type="date" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
-            <div>
-              <label class="block text-xs font-medium text-[var(--foreground)] mb-1">Avg. Evening Snack (kcal)</label>
-              <input id="inputNightlyKcal" type="number" step="25" min="100" max="1500" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
             </div>
-          </div>
           <button type="button" onclick="saveSettings()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
             Save Anchor &amp; Targets
           </button>
@@ -949,25 +867,29 @@
           <p><strong class="text-[var(--foreground)]">Episodic Future Thinking (EFT):</strong> Brain imaging shows impulsive eating happens because we treat "Future Self" like a stranger. Vividly picturing a dated future scene shifts control from the limbic striatum back to the prefrontal cortex, directly countering immediate gratification.</p>
           <p><strong class="text-[var(--foreground)]">Elaborated Intrusion Theory (60s Scrambler):</strong> Cravings become unbearable when we mentally <em>picture</em> the food. Brief visuospatial tasks compete for the same working memory channel and measurably drop craving intensity.</p>
           <p><strong class="text-[var(--foreground)]">Urge Surfing (Smoking Cessation):</strong> An acute craving wave rises, crests around 3–5 minutes, and subsides by 10 minutes if unrewarded. Watching it pass rewires extinction learning.</p>
-          <p><strong class="text-[var(--foreground)]">Abstinence Violation Prevention (Slip Reset):</strong> One unplanned bite doesn't ruin weight loss — the <em>"I blew it, might as well binge"</em> spiral does. Logging a slip and immediately relocking the kitchen protects 90% of the night's win.</p>
+          <p><strong class="text-[var(--foreground)]">Abstinence Violation Prevention (logging a slip):</strong> One unplanned bite doesn't ruin weight loss — the <em>"I blew it, might as well binge"</em> spiral does. Logging a slip and immediately relocking the kitchen protects the rest of the night.</p>
           <p><strong class="text-[var(--foreground)]">Delayed Permission (Tomorrow List):</strong> Strict prohibition sparks psychological reactance. Moving a craving to tomorrow at lunch calms the scarcity alarm immediately.</p>
         </div>
       </div>
 
       <!-- Data & Demo Controls -->
       <div class="surface-card rounded-xl p-4 space-y-3">
-        <h3 class="text-sm font-semibold text-[var(--foreground)]">Preview &amp; Data Controls</h3>
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Backup &amp; Data</h3>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="loadDemoData()" class="px-3 py-2 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
-            Load 14-Day Sample Data
-          </button>
           <button type="button" onclick="exportData()" class="px-3 py-2 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer">
-            Copy JSON Backup
+            Copy backup
           </button>
           <button type="button" onclick="resetAllData()" class="px-3 py-2 rounded-lg tint-error text-xs font-medium text-[var(--foreground)] cursor-pointer">
-            Reset Fresh
+            Erase everything
           </button>
         </div>
+        <details>
+          <summary class="text-xs text-[var(--link)] cursor-pointer py-2">Restore from a backup</summary>
+          <div class="space-y-2 pt-1">
+            <textarea id="restoreText" rows="4" aria-label="Paste backup" placeholder="Paste your copied backup here" class="w-full text-base rounded-lg p-2.5 bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+            <button type="button" onclick="restoreData()" class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm cursor-pointer surface-subtle text-[var(--foreground)]">Restore</button>
+          </div>
+        </details>
       </div>
 
     </section>
@@ -980,21 +902,17 @@
       <div class="flex items-start justify-between gap-2">
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-[var(--warning)]">Damage Control Protocol</span>
-          <h3 class="text-base font-semibold text-[var(--foreground)] mt-0.5">Stop a 50-kcal slip from becoming 700 kcal</h3>
+          <h3 class="text-base font-semibold text-[var(--foreground)] mt-0.5">A few bites isn't the night</h3>
         </div>
         <button type="button" onclick="closeSlipModal()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2 py-1 cursor-pointer">Close</button>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-        The biggest trap in behavioral science is the <strong>Abstinence Violation Effect</strong> ("I ate one bite, so tonight is ruined"). One bite is just data. Re-lock the kitchen right now and keep your recovery momentum.
+        What matters is what happens next. Name what pulled you in, then get your retainers in.
       </p>
       <div class="space-y-2">
         <div class="text-xs font-medium text-[var(--foreground)]">What pulled you in?</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="confirmSlipReset('autopilot')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Cleanup autopilot</button>
-          <button type="button" onclick="confirmSlipReset('waste')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Leftover / waste</button>
-          <button type="button" onclick="confirmSlipReset('texture')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Sweet/crunchy craving</button>
-          <button type="button" onclick="confirmSlipReset('decompression')" class="p-2.5 rounded-lg surface-subtle text-xs text-left font-medium text-[var(--foreground)] cursor-pointer hover:opacity-90">Stress / unwinding</button>
-        </div>
+        <div class="grid grid-cols-2 gap-2" id="slipTagList">
+          </div>
       </div>
     </div>
   </div>
@@ -1011,62 +929,106 @@
 
   <script>
     // ==================== STORAGE & DEFAULT STATE ====================
-    const STORAGE_KEY = 'kitchen_closed_state_v1';
+    const STORAGE_KEY = 'kitchen_closed_state_v2';
+    try { localStorage.removeItem('kitchen_closed_state_v1'); } catch {} // test data from the first version
 
     function todayKey(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
+      return localKey(d);
     }
 
-    function defaultTargetDate() {
-      const d = new Date();
-      d.setDate(d.getDate() + 90);
-      return d.toISOString().slice(0, 10);
+    // Local calendar date. (toISOString is UTC, which rolls over at 7 or 8 PM Eastern.)
+    function localKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // An evening runs until 4 AM, so 12:30 AM still belongs to the night before.
+    function eveningKey(offsetDays = 0, at = Date.now()) {
+      const d = new Date(at);
+      if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+      d.setDate(d.getDate() + offsetDays);
+      return localKey(d);
     }
 
     const DEFAULT_STATE = {
       appMode: 'home', // 'home' | 'gauntlet'
-      phase: 'open', // 'open' | 'cleanup' | 'closed'
-      cleanupStartedAt: null,
-      closedAt: null,
-      activeIfThen: 'IF I see leftover bites while clearing plates, THEN I scrape them straight into the bin/container.',
+      schema: 2,
+      retainerTimes: {}, // 'YYYY-MM-DD': timestamp
+      slipDay: null, // evening with bites logged before retainers went in
+      picksDay: null,
+      wave: null, // { startedAt, accumulated }
+      urgeLog: [], // { id, at, seconds, outcome, trigger, tool }
+      activeIfThen: 'tv',
       tonightPicks: 0,
-      tonightUrges: 0,
-      tonightSlipped: false,
       xp: 0,
-      streak: 0,
-      bestStreak: 0,
-      totalKcalSaved: 0,
       totalPicksDodged: 0,
       totalUrgesDefeated: 0,
-      nightlyKcalEstimate: 350,
-      eftText: "Three months from now, I step on the scale noticeably lighter, my clothes fit loose and effortless, and I wake up proud knowing I outsmarted the late-night autopilot.",
-      goalWeight: 175,
-      goalDate: defaultTargetDate(),
+      eftText: "Retainers are in and the evening is mine. No negotiating, no second round. I wake up free of last night.",
+      goalWeight: null,
+      goalDate: '',
       tomorrowList: [],
       gauntletPasses: [], // { id, date, time, tag, label, kcal, xp }
-      history: {}, // 'YYYY-MM-DD': 'closed' | 'recovered'
+      history: {}, // 'YYYY-MM-DD': 'closed' (no grazing) | 'recovered' (a few bites) | 'late' (not until bed)
       weights: [], // { date: 'YYYY-MM-DD', lbs: number }
       triggers: {
         autopilot: 0,
         waste: 0,
         texture: 0,
-        decompression: 0
+        decompression: 0,
+        boredom: 0,
+        solo: 0,
+        event: 0
       }
     };
+
+    const TRIGGERS = [
+      { key: 'boredom', label: 'Bored' },
+      { key: 'solo', label: 'Alone for the evening' },
+      { key: 'decompression', label: 'Stress / unwinding' },
+      { key: 'event', label: 'After an event or guests' },
+      { key: 'autopilot', label: 'Kitchen autopilot' },
+      { key: 'texture', label: 'Sweet / crunchy craving' },
+      { key: 'waste', label: 'Hating waste' }
+    ];
+    const isObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+    function hydrate(parsed) {
+      const s = {
+        ...structuredClone(DEFAULT_STATE),
+        ...parsed,
+        history: isObj(parsed.history) ? parsed.history : {},
+        retainerTimes: isObj(parsed.retainerTimes) ? parsed.retainerTimes : {},
+        gauntletPasses: Array.isArray(parsed.gauntletPasses) ? parsed.gauntletPasses : [],
+        tomorrowList: Array.isArray(parsed.tomorrowList) ? parsed.tomorrowList : [],
+        weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+        urgeLog: Array.isArray(parsed.urgeLog) ? parsed.urgeLog : [],
+        triggers: { ...DEFAULT_STATE.triggers, ...(parsed.triggers || {}) }
+      };
+      if ((parsed.schema || 1) < 2) {
+        // v1 used UTC dates. Passes carry a timestamp, so their dates can be repaired exactly.
+        s.gauntletPasses = s.gauntletPasses.map(p => ({ ...p, date: eveningKey(0, p.id) }));
+        const next = eveningKey(1);
+        const tonight = eveningKey();
+        if (s.history[next]) {
+          if (!s.history[tonight]) s.history[tonight] = s.history[next];
+          delete s.history[next];
+        }
+        if (parsed.goalWeight === 175) { s.goalWeight = null; s.goalDate = ''; }
+        if (String(parsed.eftText || '').startsWith('Three months from now, I step on the scale')) s.eftText = DEFAULT_STATE.eftText;
+        s.activeIfThen = DEFAULT_STATE.activeIfThen;
+        s.tonightPicks = 0;
+        ['phase', 'cleanupStartedAt', 'closedAt', 'tonightUrges', 'tonightSlipped', 'streak', 'bestStreak', 'totalKcalSaved', 'nightlyKcalEstimate'].forEach(k => delete s[k]);
+        s.schema = 2;
+      }
+      return s;
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return {
-          ...structuredClone(DEFAULT_STATE),
-          ...parsed,
-          gauntletPasses: Array.isArray(parsed.gauntletPasses) ? parsed.gauntletPasses : [],
-          triggers: { ...DEFAULT_STATE.triggers, ...(parsed.triggers || {}) }
-        };
+        return hydrate(JSON.parse(raw));
       } catch {
         return structuredClone(DEFAULT_STATE);
       }
@@ -1108,7 +1070,7 @@
         pitch: '"I already gave in to a treat earlier — today is shot anyway."',
         trap: 'Baseline Reset (Not All-or-Nothing)',
         reframe: "That treat was just baseline — what you'd have eaten without this app. Zero guilt. Skipping the NEXT kitchen walk-through still erases 1.5 miles of work when you get home.",
-        move: 'Switch to Gauntlet · Away mode, walk past the next tray, and bank a quick pass.'
+        move: 'Switch to Away mode, walk past the next tray, and bank a quick pass.'
       },
       {
         id: 'holiday-travel',
@@ -1164,7 +1126,7 @@
         pitch: '"I already picked a bite while cleaning — tonight is blown anyway."',
         trap: 'Abstinence Violation Effect',
         reframe: "A 60-calorie slip is a speed bump, not a totaled car. Locking it down right now saves 90% of tonight's calorie deficit.",
-        move: 'Tap Slip Reset on the Tonight tab, pop a fresh mint, and leave the kitchen immediately.'
+        move: 'Put your retainers in right now and leave the kitchen.'
       }
     ];
     let activeCbtPitch = null;
@@ -1241,114 +1203,86 @@
       }
     }
 
-    // ==================== HOLD-TO-CLOSE INTERACTION ====================
-    let holdAnimFrame = null;
-    let holdStart = null;
-    const HOLD_DURATION = 1500;
-    const RING_CIRCUMFERENCE = 94.25;
+    // ==================== RETAINER LOCK ====================
+    const NIGHT_XP = { closed: 100, recovered: 50, late: 0 };
+    const isWin = outcome => outcome === 'closed' || outcome === 'recovered';
 
-    function setupHoldButton() {
-      const btn = document.getElementById('holdCloseBtn');
-      const ring = document.getElementById('holdRing');
-      const label = document.getElementById('holdCloseLabel');
-
-      function startHold(e) {
-        e.preventDefault();
-        holdStart = performance.now();
-        label.textContent = 'Locking the kitchen...';
-        function step(now) {
-          const elapsed = now - holdStart;
-          const pct = Math.min(1, elapsed / HOLD_DURATION);
-          ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
-          if (pct >= 1) {
-            cancelHold(false);
-            triggerCloseKitchen();
-          } else {
-            holdAnimFrame = requestAnimationFrame(step);
-          }
-        }
-        holdAnimFrame = requestAnimationFrame(step);
-      }
-
-      function cancelHold(resetText = true) {
-        if (holdAnimFrame) cancelAnimationFrame(holdAnimFrame);
-        holdAnimFrame = null;
-        holdStart = null;
-        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
-        if (resetText) label.textContent = 'Press & Hold 1.5s to Close the Kitchen';
-      }
-
-      btn.addEventListener('pointerdown', startHold);
-      btn.addEventListener('pointerup', () => cancelHold(true));
-      btn.addEventListener('pointerleave', () => cancelHold(true));
-      btn.addEventListener('pointercancel', () => cancelHold(true));
-    }
-
-    function updateCloseReady() {
-      // Visual polish hook — user can close anytime, checklist reinforces ritual
-    }
-
-    function triggerCloseKitchen() {
-      const sel = document.getElementById('ifThenSelect');
-      state.activeIfThen = sel.options[sel.selectedIndex].text;
-      state.phase = 'cleanup';
-      state.cleanupStartedAt = Date.now();
-      state.closedAt = Date.now();
-      state.tonightPicks = 0;
-      state.tonightUrges = 0;
-      state.tonightSlipped = false;
+    function setNight(day, outcome) {
+      const prev = state.history[day];
+      state.xp = Math.max(0, state.xp + (NIGHT_XP[outcome] || 0) - (NIGHT_XP[prev] || 0));
+      if (outcome) state.history[day] = outcome;
+      else delete state.history[day];
+      if (!isWin(outcome)) delete state.retainerTimes[day];
       saveState();
-      addXp(30, 'Kitchen Closed! Cleanup Shield armed.');
       renderAll();
     }
 
+    function logNight(outcome, day = eveningKey()) {
+      if (day === eveningKey() && isWin(outcome)) state.retainerTimes[day] = Date.now();
+      setNight(day, outcome);
+      showToast({ closed: 'Retainers in. Clean win.', recovered: 'Retainers in. Still a win.', late: 'Logged. Next one is a fresh start.' }[outcome]);
+    }
+
+    function clearNight() {
+      state.slipDay = null;
+      setNight(eveningKey(), null);
+    }
+
+    function computeStreaks() {
+      let current = 0;
+      let i = state.history[eveningKey()] ? 0 : -1; // tonight is still open, so it can't break a streak
+      while (isWin(state.history[eveningKey(i)])) { current++; i--; }
+      let best = 0, run = 0, prev = null;
+      Object.keys(state.history).filter(k => isWin(state.history[k])).sort().forEach(k => {
+        run = prev && Math.round((new Date(k + 'T12:00') - new Date(prev + 'T12:00')) / 86400000) === 1 ? run + 1 : 1;
+        best = Math.max(best, run);
+        prev = k;
+      });
+      return { current, best };
+    }
+
+    let editingDay = null;
+    function openDay(day) { editingDay = day; renderAll(); }
+    function editDay(outcome) {
+      const day = editingDay;
+      editingDay = null;
+      setNight(day, outcome);
+    }
+
+    function saveIfThen() {
+      state.activeIfThen = document.getElementById('ifThenSelect').value;
+      saveState();
+    }
+
     function logResistedPick() {
+      if (state.picksDay !== eveningKey()) { state.picksDay = eveningKey(); state.tonightPicks = 0; }
       state.tonightPicks += 1;
       state.totalPicksDodged += 1;
-      state.totalKcalSaved += 120;
-      state.triggers.autopilot += 1;
-      addXp(25, 'Dodged a cleanup bite (~120 kcal saved)');
+      addXp(25, 'Passed on a bite');
     }
 
     function showWasteReframe() {
-      const box = document.getElementById('wasteReframeBox');
-      const txt = document.getElementById('wasteReframeText');
-      txt.textContent = WASTE_REFRAMES[wasteIdx % WASTE_REFRAMES.length];
-      wasteIdx++;
-      state.triggers.waste += 1;
-      saveState();
-      box.classList.remove('hidden');
-    }
-
-    function enterCouchMode() {
-      state.phase = 'closed';
-      if (!state.closedAt) state.closedAt = Date.now();
-      saveState();
-      addXp(40, 'Cleanup survived! Kitchen locked for the night.');
+      document.getElementById('wasteReframeText').textContent = WASTE_REFRAMES[wasteIdx++ % WASTE_REFRAMES.length];
+      document.getElementById('wasteReframeBox').classList.remove('hidden');
     }
 
     function launchUrgeBossFight() {
       switchTab('urge');
       selectUrgeMode('wave');
-      if (!waveRunning) toggleUrgeWave();
+      window.scrollTo(0, 0);
+      if (!state.wave || !state.wave.startedAt) toggleUrgeWave();
     }
 
-    function claimNightVictory() {
-      const key = todayKey(0);
-      const alreadyLogged = Boolean(state.history[key]);
-      state.history[key] = state.tonightSlipped ? 'recovered' : 'closed';
-      if (!alreadyLogged) {
-        state.streak += 1;
-        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
-        state.totalKcalSaved += Number(state.nightlyKcalEstimate || 350);
-      }
-      state.phase = 'open';
-      state.cleanupStartedAt = null;
-      state.closedAt = null;
-      document.getElementById('chkPalate').checked = false;
-      document.getElementById('chkHands').checked = false;
-      saveState();
-      addXp(100, alreadyLogged ? 'Night locked in!' : `Night won! ~${state.nightlyKcalEstimate} kcal banked.`);
+    function triggerButtons(el, onPick) {
+      el.innerHTML = '';
+      TRIGGERS.forEach(t => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-3 py-2.5 rounded-lg surface-subtle text-xs font-medium text-[var(--foreground)] cursor-pointer';
+        b.textContent = t.label;
+        b.onclick = () => onPick(t.key);
+        el.appendChild(b);
+      });
     }
 
     // ==================== SLIP RESET MODAL ====================
@@ -1358,13 +1292,18 @@
     function closeSlipModal() {
       document.getElementById('slipModal').classList.add('hidden');
     }
-    function confirmSlipReset(triggerKey) {
-      state.tonightSlipped = true;
-      state.triggers[triggerKey] = (state.triggers[triggerKey] || 0) + 1;
-      if (state.phase === 'cleanup') state.phase = 'closed';
-      closeSlipModal();
+    function recordSlip() {
+      const tonight = eveningKey();
+      state.slipDay = tonight;
+      if (state.history[tonight] === 'closed') setNight(tonight, 'recovered');
       saveState();
-      addXp(15, 'Cascade stopped! Kitchen re-locked — zero shame.');
+      renderAll();
+    }
+    function confirmSlipReset(triggerKey) {
+      state.triggers[triggerKey] = (state.triggers[triggerKey] || 0) + 1;
+      recordSlip();
+      closeSlipModal();
+      showToast(state.history[eveningKey()] ? 'Logged. Kitchen is closed again.' : 'Logged. Retainers in now is still a win.');
     }
 
     // ==================== TOMORROW LIST ====================
@@ -1390,29 +1329,15 @@
       }
     }
 
-    // ==================== LIVE TIMERS ====================
-    setInterval(() => {
-      if (state.phase === 'cleanup' && state.cleanupStartedAt) {
-        const elapsedSec = Math.floor((Date.now() - state.cleanupStartedAt) / 1000);
-        const rem = Math.max(0, 15 * 60 - elapsedSec);
-        const m = String(Math.floor(rem / 60)).padStart(2, '0');
-        const s = String(rem % 60).padStart(2, '0');
-        const el = document.getElementById('cleanupTimerDisplay');
-        if (el) el.textContent = rem > 0 ? `${m}:${s}` : 'DONE';
-      }
-      if (state.phase === 'closed' && state.closedAt) {
-        const elapsedSec = Math.floor((Date.now() - state.closedAt) / 1000);
-        const h = Math.floor(elapsedSec / 3600);
-        const m = Math.floor((elapsedSec % 3600) / 60);
-        const s = elapsedSec % 60;
-        const el = document.getElementById('closedElapsedDisplay');
-        if (el) {
-          el.textContent = h > 0
-            ? `${h}h ${String(m).padStart(2, '0')}m`
-            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-      }
-    }, 1000);
+    // ==================== DAY ROLLOVER ====================
+    let renderedStamp = '';
+    const dayStamp = () => `${eveningKey()}|${new Date().getHours() >= 17}`;
+    setInterval(() => { if (dayStamp() !== renderedStamp) renderAll(); }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (dayStamp() !== renderedStamp) renderAll();
+      updateWaveUI();
+    });
 
     // ==================== URGE LAB: MODE SWITCHER ====================
     function selectUrgeMode(mode) {
@@ -1431,53 +1356,64 @@
 
     // ==================== URGE WAVE SURFER ====================
     const WAVE_TOTAL_SEC = 600;
-    let waveElapsed = 0;
-    let waveRunning = false;
-    let waveInterval = null;
+    let waveElapsed = 0; // seconds shown, derived from the clock so locking the phone can't stall it
+    let pendingUrgeId = null;
 
     function cravingIntensity(t) {
       // t in [0, 1]: peaks sharply around t = 0.34 (~3.4 mins), decays smoothly to calm by t = 1
       return Math.pow(t / 0.34, 1.45) * Math.exp(1.45 * (1 - t / 0.34));
     }
 
-    function toggleUrgeWave() {
-      const btn = document.getElementById('waveStartBtn');
-      if (waveRunning) {
-        clearInterval(waveInterval);
-        waveRunning = false;
-        btn.textContent = 'Resume Urge Wave';
-      } else {
-        if (waveElapsed >= WAVE_TOTAL_SEC) waveElapsed = 0;
-        waveRunning = true;
-        btn.textContent = 'Pause Wave Timer';
-        waveInterval = setInterval(() => {
-          waveElapsed += 1;
-          updateWaveUI();
-          if (waveElapsed >= WAVE_TOTAL_SEC) {
-            clearInterval(waveInterval);
-            waveRunning = false;
-            completeUrgeWave(false);
-          }
-        }, 1000);
-      }
-      updateWaveUI();
+    function waveSeconds() {
+      const w = state.wave;
+      return w ? Math.floor((w.accumulated + (w.startedAt ? Date.now() - w.startedAt : 0)) / 1000) : 0;
     }
 
-    function completeUrgeWave(early) {
-      clearInterval(waveInterval);
-      waveRunning = false;
-      waveElapsed = 0;
-      document.getElementById('waveStartBtn').textContent = 'Start 10-Min Boss Fight';
-      state.tonightUrges += 1;
-      state.totalUrgesDefeated += 1;
-      state.totalKcalSaved += 200;
-      state.triggers.texture += 1;
+    function toggleUrgeWave() {
+      const w = state.wave;
+      if (w && w.startedAt) state.wave = { startedAt: null, accumulated: w.accumulated + Date.now() - w.startedAt };
+      else state.wave = { startedAt: Date.now(), accumulated: w ? w.accumulated : 0 };
+      document.getElementById('urgeTagBox').classList.add('hidden');
       saveState();
       updateWaveUI();
-      addXp(50, early ? 'Boss Defeated early! (~200 kcal saved)' : '10-Min Urge Wave Survived! (~200 kcal saved)');
     }
 
+    function finishUrge(outcome) {
+      if (!state.wave) return;
+      const now = Date.now();
+      state.urgeLog.push({ id: now, at: now - waveSeconds() * 1000, seconds: waveSeconds(), outcome, trigger: null, tool: 'wave' });
+      state.wave = null;
+      pendingUrgeId = now;
+      if (outcome === 'passed') state.totalUrgesDefeated += 1;
+      saveState();
+      if (outcome === 'passed') addXp(50, 'It passed. You rode it out.');
+      else { recordSlip(); showToast('Logged honestly. Retainers in next.'); }
+      document.getElementById('urgeTagBox').classList.remove('hidden');
+      updateWaveUI();
+    }
+
+    function tagUrge(key) {
+      const u = state.urgeLog.find(x => x.id === pendingUrgeId);
+      if (u) { u.trigger = key; state.triggers[key] = (state.triggers[key] || 0) + 1; }
+      pendingUrgeId = null;
+      document.getElementById('urgeTagBox').classList.add('hidden');
+      saveState();
+      renderAll();
+      switchTab('tonight');
+      window.scrollTo(0, 0);
+    }
+
+    setInterval(() => { if (state.wave && state.wave.startedAt) updateWaveUI(); }, 1000);
+
     function updateWaveUI() {
+      waveElapsed = Math.min(WAVE_TOTAL_SEC, waveSeconds());
+      const running = Boolean(state.wave && state.wave.startedAt);
+      const done = waveElapsed >= WAVE_TOTAL_SEC;
+      const startBtn = document.getElementById('waveStartBtn');
+      startBtn.textContent = running ? 'Pause' : state.wave ? 'Resume' : 'Start';
+      startBtn.classList.toggle('hidden', done);
+      document.getElementById('wavePassedBtn').classList.toggle('hidden', !state.wave);
+      document.getElementById('waveAteBtn').classList.toggle('hidden', !state.wave);
       const rem = Math.max(0, WAVE_TOTAL_SEC - waveElapsed);
       const m = String(Math.floor(rem / 60)).padStart(2, '0');
       const s = String(rem % 60).padStart(2, '0');
@@ -1494,7 +1430,7 @@
       } else if (pct < 0.78) {
         phaseEl.textContent = 'Phase 3 · Breaking — The neurochemical wave is dropping now.';
       } else {
-        phaseEl.textContent = 'Phase 4 · Clear Waters — Prefrontal cortex back in charge.';
+        phaseEl.textContent = 'Phase 4 · Easing off. Did it pass?';
       }
       drawUrgeWave();
     }
@@ -1628,8 +1564,6 @@
           orb.style.transform = 'scale(1)';
           cue.textContent = '3 Cycles Complete — Nervous system shifted';
           sub.textContent = 'Notice your shoulders drop. That was stress, not hunger.';
-          state.triggers.decompression += 1;
-          saveState();
           return;
         }
         cue.textContent = `Cycle ${breathCycle}/3 · Inhale through nose`;
@@ -1718,9 +1652,7 @@
           clearInterval(scramblerInterval);
           scramblerRunning = false;
           document.getElementById('scramblerStatus').textContent = `Complete! ${totalPairs} pairs matched — food imagery disrupted.`;
-          state.tonightUrges += 1;
           state.totalUrgesDefeated += 1;
-          state.triggers.texture += 1;
           addXp(40, `60s Scramble complete! ${totalPairs} pairs cleared.`);
         }
       }, 1000);
@@ -1793,8 +1725,8 @@
 
     function logCbtCatch() {
       if (!activeCbtPitch) return;
-      state.tonightUrges += 1;
       state.totalUrgesDefeated += 1;
+      state.urgeLog.push({ id: Date.now(), at: Date.now(), seconds: 0, outcome: 'passed', trigger: activeCbtPitch.trigger, tool: 'cbt' });
       state.triggers[activeCbtPitch.trigger] = (state.triggers[activeCbtPitch.trigger] || 0) + 1;
       document.getElementById('cbtResultCard').classList.add('hidden');
       saveState();
@@ -1951,46 +1883,14 @@
       const eft = document.getElementById('inputEftText').value.trim();
       const gw = parseFloat(document.getElementById('inputGoalWeight').value);
       const gd = document.getElementById('inputGoalDate').value;
-      const kcal = parseInt(document.getElementById('inputNightlyKcal').value, 10);
 
       if (eft) state.eftText = eft;
       if (!isNaN(gw) && gw > 60) state.goalWeight = gw;
       if (gd) state.goalDate = gd;
-      if (!isNaN(kcal) && kcal >= 100) state.nightlyKcalEstimate = kcal;
 
       saveState();
       renderAll();
       showToast('Future-Self Anchor & targets saved!', '');
-    }
-
-    function loadDemoData() {
-      const hist = {};
-      const weights = [];
-      let w = 192.4;
-      for (let i = 14; i >= 1; i--) {
-        const key = todayKey(-i);
-        hist[key] = i === 9 ? 'recovered' : 'closed';
-        // Realistic daily water fluctuations with clear downward trend
-        w = w - 0.16 + (Math.sin(i * 1.7) * 0.45);
-        weights.push({ date: key, lbs: Number(w.toFixed(1)) });
-      }
-      state.history = hist;
-      state.weights = weights;
-      state.streak = 14;
-      state.bestStreak = 14;
-      state.xp = 1180;
-      state.totalKcalSaved = 5940;
-      state.totalPicksDodged = 23;
-      state.totalUrgesDefeated = 16;
-      state.goalWeight = 178;
-      state.triggers = { autopilot: 14, waste: 9, texture: 11, decompression: 8 };
-      state.tomorrowList = [
-        { id: 1, text: 'Kettle chips from the pantry', added: '9:15 PM' }
-      ];
-      saveState();
-      renderAll();
-      switchTab('progress');
-      showToast('Loaded 14-day sample progress!', '');
     }
 
     function exportData() {
@@ -2003,7 +1903,21 @@
       }
     }
 
+    function restoreData() {
+      let parsed;
+      try { parsed = JSON.parse(document.getElementById('restoreText').value); } catch { parsed = null; }
+      if (!isObj(parsed) || !isObj(parsed.history)) { showToast("That doesn't look like a Kitchen Closed backup."); return; }
+      if (!confirm('Replace everything on this device with this backup?')) return;
+      state = hydrate(parsed);
+      saveState();
+      document.getElementById('restoreText').value = '';
+      renderAll();
+      updateWaveUI();
+      showToast('Backup restored.');
+    }
+
     function resetAllData() {
+      if (!confirm('Erase every night, weigh-in and urge on this device? This cannot be undone.')) return;
       state = structuredClone(DEFAULT_STATE);
       saveState();
       renderAll();
@@ -2038,7 +1952,7 @@
       const miles = (kcal / 100).toFixed(1);
       const entry = {
         id: Date.now(),
-        date: todayKey(0),
+        date: eveningKey(),
         time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
         tag: activeGauntletTagLabel,
         tagKey: activeGauntletTagKey,
@@ -2047,7 +1961,6 @@
         xp
       };
       state.gauntletPasses.unshift(entry);
-      state.totalKcalSaved += kcal;
       state.totalPicksDodged += 1;
       const trigMap = { kitchen: 'autopilot', sweets: 'texture', snacks: 'texture', seconds: 'waste' };
       const tKey = trigMap[activeGauntletTagKey] || 'autopilot';
@@ -2059,7 +1972,6 @@
     function undoLastGauntletPass() {
       if (!state.gauntletPasses.length) return;
       const last = state.gauntletPasses.shift();
-      state.totalKcalSaved = Math.max(0, state.totalKcalSaved - (last.kcal || 0));
       state.totalPicksDodged = Math.max(0, state.totalPicksDodged - 1);
       state.xp = Math.max(0, state.xp - (last.xp || 0));
       saveState();
@@ -2072,6 +1984,7 @@
         showToast('Trip counter is already fresh!', '');
         return;
       }
+      if (!confirm('Clear this trip and start a new one?')) return;
       state.gauntletPasses = [];
       saveState();
       renderAll();
@@ -2081,27 +1994,44 @@
     // ==================== MAIN RENDER ====================
     function renderAll() {
       const rank = getRankInfo(state.xp);
-      const lbsBanked = state.totalKcalSaved / 3500;
+      const tonight = eveningKey();
+      const outcome = state.history[tonight];
+      const streaks = computeStreaks();
+      const week = Array.from({ length: 7 }, (_, i) => state.history[eveningKey((outcome ? 0 : -1) - i)]);
+      const weekWins = week.filter(isWin).length;
+      const weekClean = week.filter(o => o === 'closed').length;
+      renderedStamp = dayStamp();
       const isGauntlet = state.appMode === 'gauntlet';
 
       // Header
       document.getElementById('rankSubtitle').textContent = `Lvl ${rank.current.level} · ${rank.current.title} · ${state.xp} XP`;
-      document.getElementById('headerStreak').textContent = `${state.streak} ${state.streak === 1 ? 'night' : 'nights'}`;
-      document.getElementById('headerLbs').textContent = `${lbsBanked.toFixed(2)} lb`;
+      document.getElementById('headerStreak').textContent = `${streaks.current} ${streaks.current === 1 ? 'night' : 'nights'}`;
+      document.getElementById('headerLbs').textContent = `${weekWins} of 7`;
 
       const phaseBadge = document.getElementById('phaseBadge');
-      if (isGauntlet) {
-        phaseBadge.textContent = 'Gauntlet · Away';
-        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-primary text-[var(--foreground)] whitespace-nowrap';
-      } else if (state.phase === 'open') {
-        phaseBadge.textContent = 'Dinner Open';
-        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md surface-subtle text-[var(--muted-foreground)] whitespace-nowrap';
-      } else if (state.phase === 'cleanup') {
-        phaseBadge.textContent = 'Cleanup Shield';
-        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-warning text-[var(--foreground)] whitespace-nowrap';
-      } else {
-        phaseBadge.textContent = 'Kitchen Closed';
-        phaseBadge.className = 'text-xs font-medium px-2 py-0.5 rounded-md tint-success text-[var(--foreground)] whitespace-nowrap';
+      phaseBadge.textContent = isWin(outcome) ? 'Kitchen Closed' : outcome === 'late' ? 'Logged' : 'Kitchen Open';
+      phaseBadge.className = `hidden text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap text-[var(--foreground)] ${isWin(outcome) ? 'tint-success' : 'surface-subtle'}`;
+
+      // Retainer lock
+      const slipped = state.slipDay === tonight;
+      const showLastNight = new Date().getHours() < 17 && !state.history[eveningKey(-1)];
+      document.getElementById('lastNightCard').classList.toggle('hidden', !showLastNight);
+      document.getElementById('lockOpen').classList.toggle('hidden', Boolean(outcome));
+      document.getElementById('lockDone').classList.toggle('hidden', !outcome);
+      document.getElementById('lockHint').textContent = slipped
+        ? 'A few bites happened. Retainers in now still wins the night.'
+        : isGauntlet ? 'Away from home, same lock. Put them in, then tap.' : 'Last bite, stand up, brush, retainers. Then tap.';
+      document.getElementById('lockCleanBtn').classList.toggle('hidden', slipped);
+      if (outcome) {
+        const t = state.retainerTimes[tonight];
+        document.getElementById('lockDoneLabel').textContent = { closed: 'Clean win', recovered: 'Win', late: 'Logged' }[outcome];
+        document.getElementById('lockDoneTitle').textContent = isWin(outcome)
+          ? `Retainers in${t ? ' at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}`
+          : 'Not until bed tonight';
+        document.getElementById('lockDoneText').textContent = isWin(outcome)
+          ? "Kitchen's closed. The rest of the evening is yours."
+          : 'One night is data. Tomorrow, go straight from the last bite to retainers.';
+        document.getElementById('lockSlipBtn').classList.toggle('hidden', outcome !== 'closed');
       }
 
       // Mode switcher styling
@@ -2116,12 +2046,10 @@
 
       // Gauntlet vs Home Cutoff panels
       document.getElementById('gauntletPanel').classList.toggle('hidden', !isGauntlet);
-      document.getElementById('phase-open').classList.toggle('hidden', isGauntlet || state.phase !== 'open');
-      document.getElementById('phase-cleanup').classList.toggle('hidden', isGauntlet || state.phase !== 'cleanup');
-      document.getElementById('phase-closed').classList.toggle('hidden', isGauntlet || state.phase !== 'closed');
+      document.getElementById('cleanupPanel').classList.toggle('hidden', isGauntlet);
 
       // Render Gauntlet Trip Stats & Recent Feed
-      const today = todayKey(0);
+      const today = eveningKey();
       const tripKcal = state.gauntletPasses.reduce((sum, p) => sum + (p.kcal || 0), 0);
       const tripMiles = tripKcal / 100;
       const todayPasses = state.gauntletPasses.filter(p => p.date === today).length;
@@ -2170,26 +2098,21 @@
         });
       }
 
-      document.getElementById('activeIfThenBanner').innerHTML = `<strong>Tonight's Shield:</strong> ${state.activeIfThen}`;
-      document.getElementById('cleanupResistsCount').textContent = String(state.tonightPicks);
-      document.getElementById('cleanupKcalCount').textContent = String(state.tonightPicks * 120);
-
-      document.getElementById('closedPicks').textContent = String(state.tonightPicks);
-      document.getElementById('closedUrges').textContent = String(state.tonightUrges);
-      const tonightSaved = Number(state.nightlyKcalEstimate || 350) + (state.tonightPicks * 120);
-      document.getElementById('closedKcal').textContent = `${tonightSaved} kcal`;
+      document.getElementById('cleanupResistsCount').textContent = String(state.picksDay === tonight ? state.tonightPicks : 0);
+      document.getElementById('ifThenSelect').value = state.activeIfThen;
 
       // EFT Cards
       document.getElementById('eftDisplayText').textContent = `"${state.eftText}"`;
       document.getElementById('waveEftSnippet').textContent = state.eftText;
       const daysToGoal = state.goalDate
-        ? Math.max(0, Math.ceil((new Date(state.goalDate) - new Date()) / 86400000))
+        ? Math.max(0, Math.ceil((new Date(state.goalDate + 'T23:59') - new Date()) / 86400000))
         : null;
       document.getElementById('eftMetaLeft').textContent =
-        `Target: ${state.goalWeight ? state.goalWeight + ' lbs' : 'Measurable loss'}` +
+        (state.goalWeight ? `Goal: ${state.goalWeight} lbs` : 'Tap Edit to set your goal weight') +
         (daysToGoal !== null ? ` · ${daysToGoal} days out` : '');
-      const monthlyLbs = ((Number(state.nightlyKcalEstimate || 350) * 30) / 3500).toFixed(1);
-      document.getElementById('eftMetaRight').textContent = `~${monthlyLbs} lbs / 30 nights`;
+      const avgs = computeMovingAverage(state.weights);
+      const avg7 = avgs.length ? avgs[avgs.length - 1].lbs : null;
+      document.getElementById('eftMetaRight').textContent = avg7 ? `Average: ${avg7.toFixed(1)} lbs` : '';
 
       // Tomorrow List
       const tList = document.getElementById('tomorrowList');
@@ -2241,10 +2164,10 @@
         : 'Max Rank Achieved';
       document.getElementById('progXpBar').style.width = `${rank.pct}%`;
 
-      document.getElementById('kpiStreak').textContent = `${state.streak}d`;
-      document.getElementById('kpiBestStreak').textContent = `Best: ${state.bestStreak}d`;
-      document.getElementById('kpiLbsBanked').textContent = `${lbsBanked.toFixed(2)} lb`;
-      document.getElementById('kpiKcalTotal').textContent = `${state.totalKcalSaved.toLocaleString()} kcal saved`;
+      document.getElementById('kpiStreak').textContent = `${streaks.current}d`;
+      document.getElementById('kpiBestStreak').textContent = `Best: ${streaks.best}d`;
+      document.getElementById('kpiLbsBanked').textContent = `${weekWins} of 7`;
+      document.getElementById('kpiKcalTotal').textContent = `${weekClean} with no grazing`;
       document.getElementById('kpiUrges').textContent = String(state.totalUrgesDefeated);
       document.getElementById('kpiPicks').textContent = String(state.totalPicksDodged);
 
@@ -2262,17 +2185,19 @@
       } else {
         wBadge.textContent = 'No weigh-ins yet';
       }
-      const yearlyLbs = ((Number(state.nightlyKcalEstimate || 350) * 365) / 3500).toFixed(0);
-      wNote.textContent = `Math check: Closing the kitchen at ~${state.nightlyKcalEstimate} kcal/night avoided creates a ~${monthlyLbs} lb/month (~${yearlyLbs} lb/year) energy deficit purely from stopping post-dinner eating.`;
+      wNote.textContent = avg7 ? `Average of your last ${state.weights.length === 1 ? 'weigh-in' : Math.min(7, state.weights.length) + ' weigh-ins'}: ${avg7.toFixed(1)} lbs. That's the number to watch.` : '';
 
       // 28-Day Chain
       const chainGrid = document.getElementById('chainGrid');
       chainGrid.innerHTML = '';
       for (let i = 27; i >= 0; i--) {
-        const key = todayKey(-i);
+        const key = eveningKey(-i);
         const status = state.history[key];
         const dayNum = key.slice(8);
-        const cell = document.createElement('div');
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.onclick = () => openDay(key);
+        cell.setAttribute('aria-label', `${key}: ${{ closed: 'no grazing', recovered: 'a few bites', late: 'not until bed' }[status] || 'not logged'}`);
         cell.title = `${key}: ${status || 'not logged'}`;
         cell.className = 'aspect-square rounded-lg flex items-center justify-center text-xs font-medium tabular-nums ' +
           (status === 'closed'
@@ -2282,17 +2207,32 @@
               : i === 0
                 ? 'border-2 border-[var(--primary)] text-[var(--foreground)]'
                 : 'surface-subtle text-[var(--muted-foreground)]');
-        cell.textContent = dayNum;
+        cell.textContent = status === 'late' ? '✕' : dayNum;
         chainGrid.appendChild(cell);
       }
+      document.getElementById('dayEditor').classList.toggle('hidden', !editingDay);
+      if (editingDay) document.getElementById('dayEditorTitle').textContent =
+        new Date(editingDay + 'T12:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+
+      // Plain-language patterns, only once there is enough to go on
+      const notes = [];
+      const times = Object.values(state.retainerTimes).slice(-14)
+        .map(ts => { const d = new Date(ts); return (d.getHours() < 4 ? 1440 : 0) + d.getHours() * 60 + d.getMinutes(); }).sort((a, b) => a - b);
+      if (times.length >= 5) {
+        const mid = times[Math.floor(times.length / 2)];
+        notes.push(`Retainers usually go in around ${new Date(2000, 0, 1, 0, mid).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`);
+      }
+      if (state.urgeLog.length >= 5) {
+        const byHour = {};
+        state.urgeLog.forEach(u => { const hr = new Date(u.at).getHours(); byHour[hr] = (byHour[hr] || 0) + 1; });
+        const peak = Number(Object.entries(byHour).sort((a, b) => b[1] - a[1])[0][0]);
+        const passed = state.urgeLog.filter(u => u.outcome === 'passed').length;
+        notes.push(`${passed} of ${state.urgeLog.length} urges passed. Most hit around ${new Date(2000, 0, 1, peak).toLocaleTimeString([], { hour: 'numeric' })}.`);
+      }
+      document.getElementById('insightText').textContent = notes.join(' ');
 
       // Trigger Breakdown
-      const triggerLabels = [
-        { key: 'autopilot', label: 'Cleanup Autopilot & Visual Cues' },
-        { key: 'texture', label: 'Sweet / Crunchy / Salty Cravings' },
-        { key: 'waste', label: 'Hating Waste / Leftover Guilt' },
-        { key: 'decompression', label: 'Stress / Unwinding / Reward' }
-      ];
+      const triggerLabels = TRIGGERS;
       const totalTrig = Object.values(state.triggers).reduce((a, b) => a + b, 0) || 1;
       const trigEl = document.getElementById('triggerBars');
       trigEl.innerHTML = '';
@@ -2317,13 +2257,19 @@
       document.getElementById('inputEftText').value = state.eftText;
       document.getElementById('inputGoalWeight').value = state.goalWeight || '';
       document.getElementById('inputGoalDate').value = state.goalDate || '';
-      document.getElementById('inputNightlyKcal').value = state.nightlyKcalEstimate || 350;
     }
 
     // ==================== BOOTSTRAP ====================
-    setupHoldButton();
+    // A wave left running for over an hour was abandoned, not surfed.
+    if (state.wave && waveSeconds() > 3600) state.wave = null;
+    saveState();
     renderCbtPitches();
+    triggerButtons(document.getElementById('slipTagList'), confirmSlipReset);
+    triggerButtons(document.getElementById('urgeTagList'), tagUrge);
     renderAll();
+    updateWaveUI();
+    // Shortcut entry points: open the page with #surf to start the urge timer straight away.
+    if (location.hash === '#surf') launchUrgeBossFight();
 
     window.addEventListener('resize', () => {
       drawUrgeWave();
